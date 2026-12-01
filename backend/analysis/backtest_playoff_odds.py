@@ -236,7 +236,7 @@ def make_report(data):
     with psycopg.connect(config.DATABASE_URL) as conn:
         seasons = {y: season_games(conn, y) for y in FULL_FORMAT}
     for q, label in (("q1", "a quarter"), ("q2", "half")):
-        pairs, flat = [], []
+        pairs = []
         for year in FULL_FORMAT:
             d = data[str(year)]
             when = d["dates"][q]

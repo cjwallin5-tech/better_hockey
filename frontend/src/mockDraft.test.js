@@ -73,7 +73,7 @@ test('every bot fills its starting slots, and a full draft leaves each team with
   const mine = []
   let sim = simulate({ board, config: cfg({ noise: 'wild' }) })
   while (!sim.done) {
-    mine.push(sim.available.find((r) => true).id)
+    mine.push(sim.available.find(() => true).id)
     sim = simulate({ board, config: cfg({ noise: 'wild' }), userPicks: mine })
   }
   for (let s = 1; s <= 4; s++) assert.equal(sim.rosters[s].length, 5)

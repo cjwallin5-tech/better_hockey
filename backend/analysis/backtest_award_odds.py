@@ -135,7 +135,7 @@ def report(award, seasons):
     for year, top, ptop, win, pw in detail:
         print(f"  {year:<8}{top:<26}{ptop:>8.1%}  {win:<26}{pw:>8.1%}{'' if top == win else '   <-'}")
     w = fit(usable)
-    print(f"  fitted on all seasons: " + ", ".join(f"{name} {x:.2f}" for name, x in zip(names, w)))
+    print("  fitted on all seasons: " + ", ".join(f"{name} {x:.2f}" for name, x in zip(names, w)))
     return {name: round(float(x), 2) for name, x in zip(names, w)}
 
 

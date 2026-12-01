@@ -77,7 +77,7 @@ class Ics(unittest.TestCase):
     def test_special_characters_are_escaped(self):
         text = self.ics(game(1, 0, "EDM", "CGY", venue="Rexall; Place, Edmonton"), name="A, B; C")
         self.assertIn("LOCATION:Rexall\; Place\\, Edmonton", text)
-        self.assertIn("X-WR-CALNAME:A\\, B\; C 2026-27", text)
+        self.assertIn("X-WR-CALNAME:A\\, B\\; C 2026-27", text)
 
     def test_long_lines_are_folded_at_75_octets_without_splitting_a_character(self):
         text = self.ics(game(1, 0, "EDM", "CGY", venue="Stadion ééé " + "x" * 120))

@@ -121,7 +121,7 @@ function GameCard({ g, mine, liveGame }) {  // mine: null, 'team' (the team you 
         <Side abbrev={g.home} name={name('home')} win={homeWin} />
       </div>
       {homeWin != null && (
-        <div className="tn-bar" title={g.rest_win_shift ? `Win chance on paper, including ${g.rest_win_shift > 0 ? '+' : ''}${(g.rest_win_shift * 100).toFixed(1)} points for ${g.home}\'s rest` : 'Win chance on paper'}>
+        <div className="tn-bar" title={g.rest_win_shift ? `Win chance on paper, including ${g.rest_win_shift > 0 ? '+' : ''}${(g.rest_win_shift * 100).toFixed(1)} points for ${g.home}'s rest` : 'Win chance on paper'}>
           <span style={{ width: `${(1 - homeWin) * 100}%`, background: 'var(--away)' }} />
           <span style={{ width: `${homeWin * 100}%`, background: 'var(--home)' }} />
         </div>

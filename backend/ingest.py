@@ -946,7 +946,7 @@ def rescore_xg(conn, batch=20000):
         with conn.cursor(name=f"rescore_{table}") as read:
             read.itersize = 50000
             read.execute(query)
-            pending, game, updates, total, changed = [], None, [], 0, 0
+            pending, game, updates, total = [], None, [], 0
 
             def flush(rows):
                 nonlocal updates, total

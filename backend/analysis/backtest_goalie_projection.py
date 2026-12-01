@@ -154,7 +154,6 @@ def goalie_pred(season, n):
             if not games_before or games_before[-1]["team"] != team:
                 continue
             prod = dict.fromkeys(("starts",) + STATS, 0.0)
-            true_starts_model = {}
             for g, d in plan:
                 p = d.get(gl, 0.0)
                 opp = ratings.get(g["opp"])
@@ -373,4 +372,4 @@ for n in CHECKPOINTS:
             ga["to date"].append(now_ga / r["starts_so_far"] - truth)
             ga["league"].append(lps["ga"] - truth)
     print(f"n={n:2d} save %    " + "   ".join(f"{k} {rmse(v):.4f} ({bias(v):+.4f})" for k, v in sv.items()) + f"   (n={len(sv['league'])})")
-    print(f"     GA/start  " + "   ".join(f"{k} {rmse(v):.3f} ({bias(v):+.3f})" for k, v in ga.items()) + f"   (n={len(ga['league'])})")
+    print("     GA/start  " + "   ".join(f"{k} {rmse(v):.3f} ({bias(v):+.3f})" for k, v in ga.items()) + f"   (n={len(ga['league'])})")

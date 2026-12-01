@@ -128,7 +128,7 @@ def alltime(
         # same value share a place. A text sort (name) and missing values have no ties, so they just count.
         ranked = sort != "name"
         rows = conn.execute(
-            f"SELECT *, "
+            "SELECT *, "
             + (f"rank() OVER (ORDER BY {sort} {direction} NULLS LAST) AS place, "
                f"({sort} IS NOT NULL AND count(*) OVER (PARTITION BY {sort}) > 1) AS tied "
                if ranked else
