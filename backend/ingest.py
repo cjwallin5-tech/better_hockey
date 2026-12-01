@@ -27,7 +27,43 @@ FINAL_STATES = ('OFF', 'FINAL')
 session = requests.Session()
 
 
+PAGE_SIZE = 100  # the NHL stats API caps every response at 100 rows, whatever `limit` says (limit=-1 used to mean all)
+
+
+def _page_sort(url, params):
+    """A sort with a unique tie-breaker, so paging neither repeats nor skips rows."""
+    game = str(params.get("isGame", "")).lower() == "true"
+    if url.endswith("/shiftcharts"):
+        keys = ["id"]
+    elif "/team/" in url:
+        keys = ["gameId", "teamId"] if game else ["teamId"]
+    else:
+        keys = ["gameId", "playerId"] if game else ["playerId"]
+    return json.dumps([{"property": k, "direction": "ASC"} for k in keys])
+
+
 def get_json(url, **params):
+    """GET json. A stats-API call that asks for everything (limit=-1) and comes back truncated is re-read in pages."""
+    data = _get_json_once(url, **params)
+    if params.get("limit") != -1 or not isinstance(data, dict):
+        return data
+    rows, total = data.get("data"), data.get("total")
+    if not isinstance(rows, list) or not isinstance(total, int) or total <= len(rows):
+        return data
+    params = {**params, "limit": PAGE_SIZE, "sort": params.get("sort") or _page_sort(url, params)}
+    rows = []
+    for start in range(0, total, PAGE_SIZE):
+        page = _get_json_once(url, start=start, **params)
+        rows += page["data"]
+        if not page["data"]:
+            break
+    if len(rows) != total:
+        # Rows were added or dropped while paging (a game ending mid-run). Better a loud log than silently short data.
+        print(f"warning: {url} paged {len(rows)} rows, expected {total}")
+    return {**data, "data": rows, "total": total}
+
+
+def _get_json_once(url, **params):
     for attempt in range(8):
         try:
             r = session.get(url, params=params, timeout=60)
