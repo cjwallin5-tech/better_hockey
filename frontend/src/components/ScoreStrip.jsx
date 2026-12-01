@@ -59,6 +59,7 @@ export default function ScoreStrip({ live, shownId, onSelect }) {
 
   return (
     <nav className="score-strip" aria-label="Today's games">
+      <span className="strip-label">Today</span>
       {games.map((g) => {
         const l = live[g.game_id]
         const over = FINISHED.includes(g.state)

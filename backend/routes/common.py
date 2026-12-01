@@ -104,8 +104,19 @@ recent AS (
            -- only count ice time from games whose defensive stats have been ingested
            sum(toi_sec) FILTER (WHERE hits IS NOT NULL) AS def_toi_sec
     FROM ranked WHERE rn <= %(window)s GROUP BY player_id
+),
+last_day AS (
+    SELECT max(game_date) AS d FROM skater_game WHERE season_id = %(season)s
+),
+day_points AS (
+    -- points scored on the most recent game day, to rebuild yesterday's standings (see points_prev)
+    SELECT player_id, sum(points) AS points
+    FROM skater_game WHERE season_id = %(season)s AND game_date = (SELECT d FROM last_day)
+    GROUP BY player_id
 )
 SELECT s.*,
+       -- points before the most recent game day, for rank-change arrows; NULL for a season with no per-game data
+       CASE WHEN (SELECT d FROM last_day) IS NULL THEN NULL ELSE s.points - COALESCE(dp.points, 0) END AS points_prev,
        -- age as of today for the current season, and as of April 1 of the season's end for a past one
        date_part('year', age(LEAST(current_date, make_date(s.season_id %% 10000, 4, 1)), s.birth_date))::int AS age,
        (s.first_nhl_season = s.season_id) AS rookie,
@@ -148,6 +159,7 @@ SELECT s.*,
        ed.distance_miles, ed.oz_pct AS edge_oz_pct, ed.dz_pct AS edge_dz_pct, ed.hd_sog
 FROM skater_season s
 LEFT JOIN recent r USING (player_id)
+LEFT JOIN day_points dp USING (player_id)
 LEFT JOIN onice_recent oi USING (player_id)
 LEFT JOIN lineup_gap lgap USING (player_id)
 LEFT JOIN ixg ix USING (player_id)
@@ -209,8 +221,26 @@ bad_starts AS (
     -- a start with a save percentage under .850 (the NHL publishes quality starts but not these)
     SELECT player_id, count(*) AS n FROM goalie_game
     WHERE season_id = %(season)s AND started AND shots_against > 0 AND saves::float / shots_against < 0.85 GROUP BY player_id
+),
+last_day AS (
+    SELECT max(game_date) AS d FROM goalie_game WHERE season_id = %(season)s
+),
+day_goalie AS (
+    -- what each goalie did on the most recent game day, to rebuild the table as it stood before it (see wins_prev, gsaa_prev)
+    SELECT player_id, count(*) FILTER (WHERE decision = 'W') AS wins, sum(saves) AS saves, sum(shots_against) AS shots, sum(goals_against) AS goals
+    FROM goalie_game WHERE season_id = %(season)s AND game_date = (SELECT d FROM last_day) GROUP BY player_id
+),
+league_prev AS (
+    -- the league save percentage before that day: GSAA is measured against it, so it moves a little every day
+    SELECT (sum(gs.saves) - COALESCE(sum(dg.saves), 0))::float / NULLIF(sum(gs.shots_against) - COALESCE(sum(dg.shots), 0), 0) AS sv_pct
+    FROM goalie_season gs LEFT JOIN day_goalie dg USING (player_id) WHERE gs.season_id = %(season)s
 )
 SELECT s.*,
+       -- wins and GSAA before the most recent game day, for rank-change arrows; NULL for a season with no per-game data
+       CASE WHEN (SELECT d FROM last_day) IS NULL THEN NULL ELSE s.wins - COALESCE(dg.wins, 0) END AS wins_prev,
+       CASE WHEN (SELECT d FROM last_day) IS NULL THEN NULL ELSE dg.player_id IS NOT NULL END AS played_last_day,
+       CASE WHEN (SELECT d FROM last_day) IS NULL THEN NULL
+            ELSE round(((s.shots_against - COALESCE(dg.shots, 0)) * (1 - lp.sv_pct) - (s.goals_against - COALESCE(dg.goals, 0)))::numeric, 2)::float END AS gsaa_prev,
        -- NULL, not 0, for a season without game-by-game rows (every season but this one)
        CASE WHEN has_games.n THEN COALESCE(b.n, 0) END AS really_bad_starts,
        CASE WHEN has_special.n THEN COALESCE(sg.so_faced, 0) END AS so_faced, CASE WHEN has_special.n THEN COALESCE(sg.so_saves, 0) END AS so_saves,
@@ -226,7 +256,9 @@ SELECT s.*,
        round(l.sv_pct::numeric, 4)::float AS league_sv_pct
 FROM goalie_season s
 CROSS JOIN league l
+CROSS JOIN league_prev lp
 CROSS JOIN (SELECT EXISTS (SELECT 1 FROM goalie_game WHERE season_id = %(season)s) AS n) has_games
+LEFT JOIN day_goalie dg USING (player_id)
 LEFT JOIN recent r USING (player_id)
 LEFT JOIN bad_starts b USING (player_id)
 LEFT JOIN special_goalie sg USING (player_id)

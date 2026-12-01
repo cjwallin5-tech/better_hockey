@@ -1,11 +1,12 @@
-import { teamColor } from '../teamColors.js'
+import { matchupColors } from '../teamColors.js'
 
 /**
  * The two teams side by side, one row per measure: each number at its end and a bar split in proportion, in team colours. rows:
  * [[label, awayValue, homeValue, shown]]. Values are numbers (zero on both sides draws an even grey bar).
  */
 export default function GameVersus({ away, home, rows }) {
-  const colors = { a: teamColor(away), h: teamColor(home) }
+  const [awayColor, homeColor] = matchupColors(away, home)
+  const colors = { a: awayColor, h: homeColor }
   return (
     <div className="versus">
       <div className="vs-sides"><strong>{away}</strong><strong>{home}</strong></div>

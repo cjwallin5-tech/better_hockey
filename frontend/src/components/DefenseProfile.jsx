@@ -6,6 +6,7 @@ import { describe } from '../glossary.js'
 import { Link } from 'react-router-dom'
 import { CareerSummary } from './Career.jsx'
 import { rankNote, useRankings } from './Rankings.jsx'
+import Info from './Info.jsx'
 import Note from './Note.jsx'
 
 const STATS = [
@@ -92,9 +93,8 @@ export default function DefenseProfile({ playerId }) {
 
   return (
     <section>
-      <h2>Defensive profile vs. the league</h2>
+      <h2>Defensive profile vs. the league<Info label="Defensive profile">{EXPLAIN} Seasons under {data.min_gp} games are greyed out. Tracked since {seasonLabel(data.first_tracked)}.</Info></h2>
       <DefenseCareer playerId={playerId} seasons={seasons} />
-      <p className="sub">{EXPLAIN} Seasons under {data.min_gp} games are greyed out. Tracked since {seasonLabel(data.first_tracked)}.</p>
       <div className="table-wrap">
         <table>
           <thead>

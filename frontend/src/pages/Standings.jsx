@@ -10,6 +10,8 @@ import { teamColor } from '../teamColors.js'
 import { useUrlSync } from '../urlState.js'
 import { TEAM_STATS, leagueRanks, sortByStat, statById, statValue } from '../teamStats.js'
 import Note from '../components/Note.jsx'
+import RankMove from '../components/RankMove.jsx'
+import { standingsMove } from '../rank.js'
 
 const VIEWS = [
   { id: 'division', label: 'Division', rank: 'division_rank', group: (t) => t.division, order: ['Atlantic', 'Metropolitan', 'Central', 'Pacific'] },
@@ -193,6 +195,7 @@ export default function Standings() {
                         <div className="team-inner">
                           <span className={`po-dot${inPlayoffs ? ' in' : ''}`} title={inPlayoffs ? 'In a playoff position' : undefined} />
                           <span className="rank">{byStat ? i + 1 : t[rank]}</span>
+                          {!byStat && <RankMove change={standingsMove(t[`${rank}_prev`], t[rank])} />}
                           <TeamLogo team={t} />
                           <Link to={`/team/${t.abbrev}`}><span className="team-full">{t.name}</span><span className="team-short" title={t.name}>{t.abbrev}</span></Link>
                           {wildCard && view.id !== 'wildcard' && <span className="badge wc" title={`Wild card ${t.wildcard_rank}`}>WC{t.wildcard_rank}</span>}

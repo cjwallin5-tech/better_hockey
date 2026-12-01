@@ -148,14 +148,13 @@ export default function Goalie() {
                 param="view"
                 pills
                 tabs={[
-                  { id: 'profile', label: 'Profile', content: <TrackingProfile playerId={g.player_id} /> },
+                  { id: 'profile', label: 'Profile', content: <><TrackingProfile playerId={g.player_id} /><LuckPanel playerId={g.player_id} goalie /></> },
                   {
                     id: 'workload',
                     label: 'Workload & usage',
                     content: (
-                      <>
-                        <h2>Workload</h2>
-                        <p className="sub">How often he plays and how much he faces. Goal support is how many goals his team scores for him.</p>
+                      <div className="goalie-usage">
+                        <h2>Workload<Info label="Workload">How often he plays and how much he faces. Goal support is how many goals his team scores for him.</Info></h2>
                         <section className="tiles tiles-sm">
                           <Tile label="Games started" value={`${g.games_started ?? '–'} of ${g.games_played ?? '–'}`} />
                           <Tile label="Quality starts" value={`${g.quality_starts ?? '–'} (${fmtSv(g.quality_start_pct)})`} />
@@ -170,13 +169,12 @@ export default function Goalie() {
                           <Split label="Penalty kill" saves={g.pp_saves} shots={g.pp_shots_against} pct={g.pp_save_pct} />
                           <Split label="Power play (short-handed shots)" saves={g.sh_saves} shots={g.sh_shots_against} pct={g.sh_save_pct} />
                         </div>
-                      </>
+                      </div>
                     ),
                   },
-                  { id: 'shots', label: 'Shots faced', content: <GoalieShots playerId={g.player_id} /> },
-                  { id: 'zones', label: 'Weak spots', content: <GoalieZones playerId={g.player_id} /> },
-                  { id: 'luck', label: 'Luck', content: <LuckPanel playerId={g.player_id} goalie /> },
+                  { id: 'shots', label: 'Shots & weak spots', content: <><GoalieShots playerId={g.player_id} /><GoalieZones playerId={g.player_id} /></> },
                 ]}
+                aliases={{ zones: 'shots', luck: 'profile' }}
               />
             ),
           },

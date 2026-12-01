@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import FantasyStar from './FantasyStar.jsx'
 import Flag from './Flag.jsx'
 import Headshot from './Headshot.jsx'
+import JerseyBadge from './JerseyBadge.jsx'
 import PlayerBio from './PlayerBio.jsx'
 import TeamMark from './TeamMark.jsx'
 import WatchButton from './WatchButton.jsx'
@@ -24,7 +25,7 @@ export default function PlayerBanner({ p, stats, kind = 'skater', retired = fals
     <header className="player-banner" style={{ '--team': color }}>
       {mark && <span className="banner-mark" aria-hidden="true"><TeamMark abbrev={mark} size={340} /></span>}
       <div className="banner-id">
-        <Headshot playerId={p.player_id} name={p.name} />
+        <span className="banner-photo"><Headshot playerId={p.player_id} name={p.name} /><JerseyBadge playerId={p.player_id} color={color} /></span>
         <div className="banner-text">
           <div className="banner-meta">
             {meta ?? <>{teams.map((abbr, i) => <span key={abbr}>{i > 0 && ', '}<Link to={`/team/${abbr}`}>{abbr}</Link></span>)} · {goalie ? `G${p.catches ? ` · catches ${p.catches}` : ''}` : p.position}</>}

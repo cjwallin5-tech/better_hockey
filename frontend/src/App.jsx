@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from 're
 import Home from './pages/Home.jsx'
 import { initAuth, useAuth } from './auth.js'
 import NavMore from './components/NavMore.jsx'
-import Freshness from './components/Freshness.jsx'
+import UpdatedChip from './components/UpdatedChip.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import GlobalSearch from './components/GlobalSearch.jsx'
 import { pages, warm } from './routes.js'
@@ -170,6 +170,7 @@ function TopBar({ user }) {
         </div>
         <GlobalSearch />
         <div className="nav-wide">
+          <UpdatedChip />
           <NavLink to="/account" className="nav-account">{user ? user.email : 'Log in'}</NavLink>
         </div>
         <button type="button" className="nav-menu-btn" aria-expanded={open} aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
@@ -210,7 +211,6 @@ export default function App() {
       <ScrollToTop />
       <Pages />
       <GlossaryTips />
-      <Freshness />
     </BrowserRouter>
   )
 }

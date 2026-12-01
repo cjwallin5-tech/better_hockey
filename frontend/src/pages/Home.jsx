@@ -13,9 +13,9 @@ import Avatar from '../components/Avatar.jsx'
 import FeaturedGame from '../components/FeaturedGame.jsx'
 import NewsList from '../components/NewsList.jsx'
 import Info from '../components/Info.jsx'
+import HotNow from '../components/HotNow.jsx'
+import LastNight from '../components/LastNight.jsx'
 
-const longDay = (iso) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
 const signed = (v) => (v == null ? '–' : `${v > 0 ? '+' : ''}${v.toFixed(2)}`)
 
 export default function Home() {
@@ -23,6 +23,7 @@ export default function Home() {
   const live = useLiveScores()
   const [selectedId, setSelectedId] = useState(null) // the game picked in the strip, or null for the page's own pick
   const [shownId, setShownId] = useState(null)
+  const [hasHero, setHasHero] = useState(null) // null while the game of the night loads, then whether there is one
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
 
@@ -62,7 +63,12 @@ export default function Home() {
       <ScoreStrip live={live} shownId={shownId} onSelect={(id) => setSelectedId((cur) => (cur === id ? null : id))} />
       <h1 className="sr-only">Faceoff</h1>
 
-      <FeaturedGame selectedId={selectedId} live={live} onShown={setShownId} />
+      <div className={`home-top${data.games.length > 0 && hasHero !== false ? '' : ' solo'}`}>
+        <FeaturedGame selectedId={selectedId} live={live} onShown={setShownId} onReady={setHasHero} />
+        {data.games.length > 0 && <LastNight games={data.games} day={data.last_game_day} />}
+      </div>
+
+      <HotNow data={data} />
 
       <section className="block leaders" aria-label="Season leaders">
         <div className="eyebrow">Season leaders</div>
@@ -80,36 +86,28 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="block" aria-label="Top stories">
-        <div className="eyebrow">Top stories</div>
-        <NewsList top limit={6} columns note />
-        <p className="muted small"><Link to="/news">All news &rarr;</Link></p>
-      </section>
-
-      {data.games.length > 0 && (
-        <section className="block" aria-label="Last night's results">
-          <div className="eyebrow">Final scores, {longDay(data.last_game_day)}</div>
-          <div className="finals">
-            {data.games.map((g) => {
-              const awayWon = g.away_score > g.home_score
-              const line = (abbrev, score, won) => (
-                <div className={`result-row${won ? ' win' : ''}`}>
-                  <TeamMark abbrev={abbrev} size={22} />
-                  <Link to={`/team/${abbrev}`}>{abbrev}</Link>
-                  <strong>{score}</strong>
-                </div>
-              )
-              return (
-                <article key={g.game_id} className="result" style={{ '--away': teamColor(g.away), '--home': teamColor(g.home) }}>
-                  {line(g.away, g.away_score, awayWon)}
-                  {line(g.home, g.home_score, !awayWon)}
-                  <Link to={`/game/${g.game_id}`} className="result-foot">{g.last_period === 'REG' ? 'Final' : `Final/${g.last_period}`}</Link>
-                </article>
-              )
-            })}
-          </div>
+      <div className="home-split">
+        <section className="block" aria-label="Top stories">
+          <div className="eyebrow">Top stories</div>
+          <NewsList top limit={6} columns note />
+          <p className="muted small"><Link to="/news">All news &rarr;</Link></p>
         </section>
-      )}
+        <section className="block" aria-label="Top teams">
+          <div className="eyebrow">Top teams</div>
+          <table className="mini">
+            <tbody>
+              {data.teams.map((t) => (
+                <tr key={t.abbrev}>
+                  <td className="team-line"><TeamLogo team={t} size={20} /> <Link to={`/team/${t.abbrev}`}>{t.name}</Link></td>
+                  <td className="num">{t.wins}-{t.losses}-{t.ot_losses}</td>
+                  <td className="num accent">{fmt1(t.points_pace)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted small"><Link to="/standings">Full standings &rarr;</Link></p>
+        </section>
+      </div>
 
       <div className="home-grid block">
         {data.performers.length > 0 && (
@@ -146,21 +144,6 @@ export default function Home() {
           </section>
         )}
 
-        <section className="card">
-          <div className="eyebrow">Top teams</div>
-          <table className="mini">
-            <tbody>
-              {data.teams.map((t) => (
-                <tr key={t.abbrev}>
-                  <td className="team-line"><TeamLogo team={t} size={20} /> <Link to={`/team/${t.abbrev}`}>{t.name}</Link></td>
-                  <td className="num">{t.wins}-{t.losses}-{t.ot_losses}</td>
-                  <td className="num accent">{fmt1(t.points_pace)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="muted small"><Link to="/standings">Full standings →</Link></p>
-        </section>
       </div>
 
       <PageTabs

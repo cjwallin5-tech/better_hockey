@@ -1713,3 +1713,215 @@ table.board .player-cell { gap: 12px; }
 .number-grid button:disabled { opacity: 0.3; cursor: default; }
 
 .winner { font-weight: 600; }
+
+/* --- Identity: navy bar with a red rule, condensed sports headings, a darker blue accent on light ---
+   Kept in one block at the end so it wins over the older layers above. Delete this block to go back to the previous look. */
+:root {
+  --heading: 'Barlow Condensed', 'Arial Narrow', 'Inter', system-ui, sans-serif;
+  --navy: #0b1f3a;
+  --spot: #c8102e;
+  --on-navy-accent: #ff5a6b;
+}
+/* On a light page the old ice blue is too pale to read as text, so use a deeper blue there (the dark theme keeps its own). */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) { --accent: #1566c0; --accent-bg: rgb(21 102 192 / .09); }
+}
+:root[data-theme="light"] { --accent: #1566c0; --accent-bg: rgb(21 102 192 / .09); }
+
+#root h1 { font-family: var(--heading); font-size: 40px; font-weight: 700; letter-spacing: .005em; line-height: 1.1; }
+#root h2 { font-family: var(--heading); font-size: 24px; font-weight: 600; letter-spacing: .01em; }
+#root .spot-num, #root .tile strong { font-family: var(--heading); }
+
+#root .topbar { background: var(--navy); border-bottom: 3px solid var(--spot); backdrop-filter: none; }
+#root .topbar .brand { padding: 8px 0; color: #fff; font-family: var(--heading); font-size: 22px; font-weight: 700; letter-spacing: .04em; }
+#root .topbar .brand b { color: var(--on-navy-accent); }
+#root .topbar .topnav a, #root .topbar .nav-more-btn {
+  padding: 14px 12px; color: rgb(255 255 255 / .72);
+  font-family: var(--heading); font-size: 17px; font-weight: 600; letter-spacing: .03em;
+}
+#root .topbar .topnav a:hover, #root .topbar .nav-more-btn:hover { color: #fff; background: rgb(255 255 255 / .07); }
+#root .topbar .topnav a.active, #root .topbar .nav-more-btn.active { color: #fff; background: transparent; box-shadow: inset 0 -3px 0 var(--spot); }
+#root .topbar .global-search input { background: rgb(255 255 255 / .08); border-color: #34445c; color: #fff; }
+#root .topbar .global-search input::placeholder { color: #8d99ab; }
+#root .topbar .global-search input:focus { outline: 2px solid var(--on-navy-accent); outline-offset: 1px; background: rgb(255 255 255 / .14); }
+
+/* Section titles directly inside a page block: condensed heading plus a short red tick. Labels inside cards stay small. */
+#root .block > .eyebrow, #root .standings-group > .eyebrow { font-family: var(--heading); font-size: 24px; font-weight: 600; letter-spacing: .01em; line-height: 1.1; }
+#root .block > .eyebrow::before, #root .standings-group > .eyebrow::before { content: ''; flex: none; width: 4px; height: 20px; background: var(--spot); }
+
+/* "Updated 8:24 AM" in the nav bar: plain text, with room on both sides so it never touches the search box. */
+.updated-chip { display: inline-flex; align-items: center; margin: 0 14px 0 16px; color: rgb(255 255 255 / .6); font-size: 12px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 1240px) { .updated-chip { display: none; } }
+
+/* Rank moves in the points ranking: a small arrow and the number of places, in a fixed-width slot so the names stay lined up. */
+.rank-move { flex: none; display: inline-flex; align-items: center; justify-content: flex-start; gap: 2px; min-width: 28px; font-family: var(--num); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rank-move i { font-style: normal; font-size: 8px; }
+.rank-move.up { color: var(--good); }
+.rank-move.down { color: var(--bad); }
+/* In the standings the arrow sits between the rank and the logo; on a phone there is no room for it. */
+@media (max-width: 600px) { .team-inner .rank-move { display: none; } }
+
+/* The phone menu now opens over the navy bar, so its group titles must be light in the light theme too. */
+#root .nav-panel .eyebrow { color: rgb(255 255 255 / .85); }
+#root .nav-panel .eyebrow::after { background: rgb(255 255 255 / .22); }
+
+/* --- Team color, light touch: a faint wash of the team's color in the corner of team and player banners (the top line stays as it was).
+   Delete this block to go back to flat banners. --- */
+#root .player-banner {
+  background: linear-gradient(115deg, color-mix(in srgb, var(--team, var(--accent)) 13%, var(--card)) 0%, var(--card) 68%);
+}
+
+/* Team logo beside the abbreviation in the skater and goalie tables. */
+.team-link { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; line-height: 1; }
+.team-link + .team-link, td > span + span > .team-link { margin-left: 4px; }
+
+/* --- Team color on the Tonight cards, light touch: a faint wash of each team's color from its own side (away left, home right), under the split
+   top bar. Delete this block to go back to flat cards. --- */
+#root .tn-card {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--away) 12%, var(--card)) 0%, var(--card) 42%, var(--card) 58%, color-mix(in srgb, var(--home) 12%, var(--card)) 100%);
+}
+
+/* Phone menu button: made for the navy bar (a thin light outline and a white icon) instead of a white box in the light theme. */
+#root .topbar .nav-menu-btn { border-color: rgb(255 255 255 / .28); background: transparent; color: #fff; }
+#root .topbar .nav-menu-btn:hover, #root .topbar .nav-menu-btn[aria-expanded="true"] { background: rgb(255 255 255 / .12); border-color: rgb(255 255 255 / .45); }
+#root .topbar .nav-panel { border-top-color: rgb(255 255 255 / .14); }
+
+/* --- Hockey motif, subtle: a short red-and-blue rink line under page titles (not on player and team banners). Delete this block to remove it. --- */
+#root main header:not(.player-banner):not(.game-banner) > h1::after {
+  display: block; content: ''; width: 44px; height: 3px; margin-top: 12px; border-radius: 0;
+  background: linear-gradient(90deg, var(--spot) 0 56%, var(--accent) 56% 100%);
+}
+
+/* --- More hockey motifs, each its own block so any one can be deleted. --- */
+
+/* 1. Rink lines: a small blue, red, blue set of bars closes every page, like the three lines of a rink. */
+#root main::after {
+  content: ''; display: block; width: 78px; height: 16px; margin: 56px auto 0;
+  background: linear-gradient(90deg, var(--accent) 0 5px, transparent 5px 36px, var(--spot) 36px 42px, transparent 42px 73px, var(--accent) 73px 78px);
+}
+
+/* 2. The playoff cut line in the standings is the red line. */
+#root .standings-table tr.cut-line td { border-top: 2px solid var(--spot); }
+
+/* 3. Goal light: a live game shows a red light that pulses slowly. */
+#root .tn-card.live .tn-state::before {
+  content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; vertical-align: 1px; border-radius: 50%;
+  background: #e5253d; box-shadow: 0 0 0 0 rgb(229 37 61 / .55); animation: goal-light 2.4s ease-out infinite;
+}
+@keyframes goal-light { 0% { box-shadow: 0 0 0 0 rgb(229 37 61 / .55); } 70%, 100% { box-shadow: 0 0 0 8px rgb(229 37 61 / 0); } }
+@media (prefers-reduced-motion: reduce) { #root .tn-card.live .tn-state::before { animation: none; } }
+
+/* 4. A faceoff dot at the end of each section title's line. */
+#root .block > .eyebrow::after, #root .standings-group > .eyebrow::after {
+  height: 9px;
+  background:
+    linear-gradient(var(--line), var(--line)) left center / calc(100% - 12px) 1px no-repeat,
+    radial-gradient(circle, transparent 2.3px, var(--line) 2.8px 3.6px, transparent 4px) right center / 9px 9px no-repeat;
+}
+
+/* 5. The sweater number on the corner of a player's picture. */
+.banner-photo { position: relative; flex: none; display: inline-block; line-height: 0; }
+.jersey-badge {
+  position: absolute; right: -8px; bottom: -2px; min-width: 38px; height: 38px; padding: 0 9px; display: grid; place-items: center;
+  border: 3px solid var(--card); border-radius: 19px; font-family: var(--heading); font-size: 20px; font-weight: 700; line-height: 1; letter-spacing: .01em;
+}
+@media (max-width: 700px) { .jersey-badge { min-width: 30px; height: 30px; border-width: 2px; border-radius: 15px; font-size: 16px; right: -6px; } }
+
+/* --- Home page, reworked: the game of the night beside last night's finals, a Hot right now band, season leaders, then news beside the top teams. --- */
+.home-top { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 28px; align-items: stretch; }
+.home-top.solo { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 960px) { .home-top { grid-template-columns: minmax(0, 1fr); gap: 20px; } }   /* stacked: the game of the night first, then the finals */
+
+/* The hero, tightened to share a row. */
+#root .home-top .featured { padding: 22px 26px 18px; }
+#root .home-top .feat-side .logo { width: 84px; height: 84px; }
+#root .home-top .feat-abbrev { font-size: 36px; margin-top: 2px; }
+#root .home-top .feat-win { font-size: 26px; }
+#root .home-top .feat-main { margin: 8px 0 10px; }
+#root .home-top .feat-reasons { gap: 6px; margin-bottom: 10px; }
+#root .home-top .feat-reasons li { padding: 4px 10px; font-size: 12.5px; }
+
+/* Last night's finals: one row per game, the winner in bold. */
+#root .last-night { display: flex; flex-direction: column; padding: 20px 22px 14px; border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: var(--radius); background: var(--card); }
+#root .last-night .eyebrow { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+.ln-day { color: var(--muted); font-size: 13px; font-weight: 500; }
+.ln-list { display: grid; }
+.ln-row { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 14px; padding: 9px 0; border-top: 1px solid var(--line); color: inherit; }
+.ln-row:first-child { border-top: 0; }
+.ln-row:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.ln-team { display: flex; align-items: center; gap: 8px; color: var(--muted); min-width: 0; }
+.ln-team b { font-weight: 500; }
+.ln-team i { margin-left: auto; font-style: normal; font-family: var(--num); font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+.ln-team.win { color: var(--text); }
+.ln-team.win b { font-weight: 700; }
+.ln-status { min-width: 38px; color: var(--muted); font-size: 12px; text-align: right; }
+.ln-more { margin: auto 0 0; padding-top: 8px; font-size: 13px; }
+
+/* Hot right now: a row of chips, each with a face, a name and a line. */
+.hot-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.hot-chip { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-left: 3px solid var(--team, var(--accent)); border-radius: var(--radius); background: var(--card); color: inherit; min-width: 0; }
+.hot-chip:hover { background: color-mix(in srgb, var(--team, var(--accent)) 8%, var(--card)); }
+.hot-text { display: grid; gap: 1px; min-width: 0; }
+.hot-tag { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.hot-text strong { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hot-text small { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* News beside the top teams. */
+.home-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 40px; align-items: start; margin-top: 48px; }
+.home-split > .block { margin-top: 0; }
+@media (max-width: 960px) { .home-split { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 0; } .home-split > .block { margin-top: 36px; } }
+/* The small Top teams list is plain rows, not an outlined data table. */
+#root .home-split table.mini { border: 0; }
+#root .home-split table.mini td, #root .home-split table.mini td:first-child { background: transparent; }
+
+/* The strip says it is today's games, so the finals beside the game of the night read as a different day. */
+.strip-label { flex: none; align-self: center; padding: 0 4px 0 2px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+/* The finals stay in the right-hand column while the game of the night loads, so nothing jumps when it arrives. With no game of the night
+   (every game started or over, or none today) they take the full width in two columns. */
+.home-top .last-night { grid-column: 2; }
+.home-top.solo .last-night { grid-column: 1; }
+.home-top.solo .ln-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; }
+.home-top.solo .ln-row:nth-child(2) { border-top: 0; }
+@media (max-width: 960px) { .home-top .last-night { grid-column: 1; } .home-top.solo .ln-list { grid-template-columns: minmax(0, 1fr); } .home-top.solo .ln-row:nth-child(2) { border-top: 1px solid var(--line); } }
+
+/* --- Header harmony: the navy bar was a more saturated color than the page under it. It is now a muted slate-navy with a thinner red rule;
+   the page and cards keep their neutral colors (a navy tint on them was too much blue). Delete this block to go back. --- */
+:root { --navy: #1f2d42; }
+:root[data-theme="dark"] { --navy: #0f1b2b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --navy: #0f1b2b; } }
+#root .topbar { border-bottom-width: 2px; }
+
+/* --- Role & usage tab: every row of tiles shares one six-column grid, so the numbers line up from block to block (fewer tiles just use fewer
+   columns), and the six possession cards sit three across instead of leaving one alone on a second row. --- */
+#root .role-usage .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#root .role-usage .def-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.role-usage section > h2, .role-usage > h2 { margin-top: 48px; }
+.role-usage > section:first-child > h2 { margin-top: 24px; }
+@media (max-width: 900px) { #root .role-usage .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } #root .role-usage .def-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { #root .role-usage .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } #root .role-usage .def-grid { grid-template-columns: minmax(0, 1fr); } }
+/* The penalty kill tiles sit straight under the Role tiles, as part of the same section. */
+.role-usage .pk-panel { margin-top: 28px; }
+
+/* --- Goalie Workload & usage tab: the three save-percentage situations sit in a row of three, like the other bar cards, instead of three
+   bars stretched across the whole page. --- */
+#root .goalie-usage .splits { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; padding: 4px 0 0; }
+@media (max-width: 900px) { #root .goalie-usage .splits { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
+
+/* --- Player page Defense tab: the eight cards sit four across (4 x 2) instead of five and a ragged three. --- */
+#root .defense-tab .def-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) { #root .defense-tab .def-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { #root .defense-tab .def-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* --- Player page Shooting tab: the zone map and its tables share a row (the map used only the left half), and every tile row in the tab sits
+   on one six-column grid so the shot-map and luck numbers line up. --- */
+.zone-layout { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); gap: 40px; align-items: start; }
+.zone-layout .zonemap { max-width: none; margin: 0; }
+.zone-tables { display: grid; gap: 20px; min-width: 0; }
+.zone-tables .table-wrap { margin: 0; }
+/* The goalie zone table has eight columns and needs more room, so its map is narrower. Each layout stacks again below the width where its table would be squeezed. */
+.zone-layout.zone-wide { grid-template-columns: minmax(0, 500px) minmax(0, 1fr); gap: 36px; }
+@media (max-width: 1400px) { .zone-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; } .zone-layout .zonemap { max-width: 640px; } }
+@media (max-width: 1430px) { .zone-layout.zone-wide { grid-template-columns: minmax(0, 1fr); gap: 24px; } .zone-layout.zone-wide .zonemap { max-width: 640px; } }
+#root .shooting-tab .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 900px) { #root .shooting-tab .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { #root .shooting-tab .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

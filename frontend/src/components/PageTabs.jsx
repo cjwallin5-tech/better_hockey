@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { resolveTab } from '../tabs.js'
 
 const HOLD_MS = 1500
 
@@ -9,9 +10,10 @@ const HOLD_MS = 1500
  * tabs: [{ id, label, content, group? }]; the first tab is the default. `param` is the query key (a page with tabs inside a tab
  * gives the inner ones their own), and `pills` draws the tabs as small pills for an inner level. When tabs have a group, the groups show as the
  * main row and the open group's tabs as a second row, so a long list of tabs does not wrap into a wall of buttons.
+ * `aliases` maps the id of a tab that was merged into another to the tab that now holds it, so old links still land in the right place.
  * `resetOnSwitch` clears every other query parameter when the tab changes (for pages whose tabs are whole pages with their own filters).
  */
-export default function PageTabs({ tabs, param = 'tab', pills = false, resetOnSwitch = false }) {
+export default function PageTabs({ tabs, param = 'tab', pills = false, resetOnSwitch = false, aliases }) {
   const [params, setParams] = useSearchParams()
   // Switching tabs unmounts the old content before the new content has loaded, which can shrink the page below the scroll
   // position and throw you to the top. Hold the panel at its old height while the new tab fills in.
@@ -22,7 +24,7 @@ export default function PageTabs({ tabs, param = 'tab', pills = false, resetOnSw
     const t = setTimeout(() => setHold(null), HOLD_MS)
     return () => clearTimeout(t)
   }, [hold])
-  const active = tabs.find((t) => t.id === params.get(param)) ?? tabs[0]
+  const active = resolveTab(tabs, params.get(param), aliases)
   const select = (id) => {
     setHold(panel.current?.offsetHeight ?? null)
     // resetOnSwitch: each tab keeps its own filters in the URL, so leaving a tab drops them (they would mean something else on another tab).

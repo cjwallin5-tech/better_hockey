@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import RankBy from '../components/RankBy.jsx'
 import Avatar from '../components/Avatar.jsx'
 import RankBadge from '../components/RankBadge.jsx'
-import { placesFor } from '../rank.js'
+import RankMove from '../components/RankMove.jsx'
+import TeamLink from '../components/TeamLink.jsx'
+import { placesFor, rankChanges, shownMove } from '../rank.js'
 import { Link } from 'react-router-dom'
 import { useUrlSync } from '../urlState.js'
 import { fmt1, STABLE_GP, fmtSv, fmt2 } from '../format.js'
@@ -13,6 +15,12 @@ import PageSkeleton from '../components/Skeleton.jsx'
 import PageShell from '../components/PageShell.jsx'
 import Info from '../components/Info.jsx'
 import { getJson } from '../lists.js'
+
+// Sorts that show rank moves: the stat's value before the last game day, and whether this goalie did something that day.
+const MOVE_KEYS = {
+  gsaa: { prev: 'gsaa_prev', did: (g) => g.played_last_day },
+  wins: { prev: 'wins_prev', did: (g) => g.wins !== g.wins_prev },
+}
 
 const fmtSigned = (v) => (v == null ? '–' : `${v > 0 ? '+' : ''}${v.toFixed(2)}`)
 const fmtMinutes = (sec) => (sec == null ? '–' : `${Math.floor(sec / 60)}`)
@@ -144,6 +152,10 @@ export default function Goalies({ embedded = false }) {
   }, [rows, search, minGp, sort, viewId])
 
   const places = useMemo(() => placesFor(visible, sort.key), [visible, sort.key])
+  // Moves since the last game day, for the two sorts that have a "before" from the API. A goalie only counts as having done something when he
+  // played (GSAA) or his win total changed (wins): GSAA shifts a little for everyone as the league save percentage moves.
+  const moveKey = sort.dir === 'desc' ? MOVE_KEYS[sort.key] : undefined
+  const moves = useMemo(() => (moveKey ? rankChanges(visible, sort.key, moveKey.prev) : null), [visible, sort.key, moveKey])
 
   const onSort = (col) =>
     setSort((s) =>
@@ -226,10 +238,10 @@ export default function Goalies({ embedded = false }) {
                   <td key={c.key}
                     className={(c.text ? 'left ' : '') + (c.accent ? 'accent ' : '') + (c.lowIf?.(g) ? 'low ' : '') + (sort.key === c.key ? 'sorted' : '')}>
                     {c.key === 'name' ? (
-                      <span className="player-cell"><RankBadge n={places[rankIndex].rank} tied={places[rankIndex].tied} /><Avatar playerId={g.player_id} team={g.team} season={season ?? undefined} name={g.name} /><Link to={`/goalie/${g.player_id}`}>{g.name}</Link></span>
+                      <span className="player-cell"><RankBadge n={places[rankIndex].rank} tied={places[rankIndex].tied} />{moves && <RankMove change={shownMove(moves[rankIndex], places[rankIndex].rank, moveKey.did(g))} />}<Avatar playerId={g.player_id} team={g.team} season={season ?? undefined} name={g.name} /><Link to={`/goalie/${g.player_id}`}>{g.name}</Link></span>
                     ) : c.key === 'team' && g.team ? (
                       g.team.split(',').map((abbr, i) => (
-                        <span key={abbr}>{i > 0 && ','}<Link to={`/team/${abbr}`}>{abbr}</Link></span>
+                        <span key={abbr}>{i > 0 && ' '}<TeamLink abbrev={abbr} /></span>
                       ))
                     ) : g[c.key] == null ? '–' : c.fmt ? c.fmt(g[c.key]) : g[c.key]}
                   </td>

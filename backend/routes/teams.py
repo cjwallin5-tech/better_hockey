@@ -14,6 +14,7 @@ import special_shots
 import specialteams
 import specialteams_db
 import srs
+import standings_prev
 import teamcalendar
 import teamlog
 import tonight
@@ -28,9 +29,11 @@ def teams():
     params = {"season": config.SEASON_ID, "games": config.GAMES_PER_SEASON}
     with psycopg.connect(config.DATABASE_URL, row_factory=dict_row) as conn:
         rows = conn.execute(TEAMS_SQL, params).fetchall()
-        games = conn.execute("SELECT home, away, home_score, away_score FROM game WHERE season_id = %s AND state IN ('OFF', 'FINAL')",
-                             (config.SEASON_ID,)).fetchall()
+        games = conn.execute("SELECT game_date, home, away, home_score, away_score, last_period FROM game "
+                             "WHERE season_id = %s AND state IN ('OFF', 'FINAL')", (config.SEASON_ID,)).fetchall()
     rated = srs.ratings([(g["home"], g["away"], g["home_score"], g["away_score"]) for g in games])
+    # *_rank_prev: the places before the most recent game day, for the arrows on the standings page (see standings_prev.py)
+    rows = standings_prev.with_previous_ranks(rows, games)
     return [{**r, "srs": round(rated[r["abbrev"]]["srs"], 2) if r["abbrev"] in rated else None,
              "sos": round(rated[r["abbrev"]]["sos"], 2) if r["abbrev"] in rated else None} for r in rows]
 

@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import RankBy from '../components/RankBy.jsx'
 import Avatar from '../components/Avatar.jsx'
 import RankBadge from '../components/RankBadge.jsx'
-import { placesFor } from '../rank.js'
+import RankMove from '../components/RankMove.jsx'
+import TeamLink from '../components/TeamLink.jsx'
+import { placesFor, rankChanges, shownMove } from '../rank.js'
 import { Link } from 'react-router-dom'
 import { useUrlSync } from '../urlState.js'
 import PossessionGuide from '../components/PossessionGuide.jsx'
@@ -16,6 +18,7 @@ import PageSkeleton from '../components/Skeleton.jsx'
 import PageShell from '../components/PageShell.jsx'
 import { getJson } from '../lists.js'
 import { fmt2 } from '../format.js'
+import { formTone } from '../trend.js'
 import { absenceMap, coverText, useAbsences } from '../absences.js'
 import Note from '../components/Note.jsx'
 
@@ -202,7 +205,7 @@ export default function Leaderboard({ embedded = false }) {
         ...(isPast ? [] : [{ key: 'primary_points', label: 'P1' }]),
         { key: 'point_pace', label: `Pace (${games})`, fmt: fmt1, accent: true, lowIf: (r) => r.games_played < STABLE_GP },
         { key: 'recent_points', label: `L${window} P` },
-        { key: 'recent_pace', label: `L${window} Pace`, fmt: fmt1, accent: true, lowIf: (r) => r.recent_games < Math.min(window, STABLE_GP) },
+        { key: 'recent_pace', label: `L${window} Pace`, fmt: fmt1, accent: true, lowIf: (r) => r.recent_games < Math.min(window, STABLE_GP), tone: (r) => formTone(r.recent_pace, r.point_pace) },
         { key: 'plus_minus', signed: true, label: '+/-' },
         { key: 'toi_per_game_sec', label: 'TOI', fmt: fmtToi },
         { key: 'shots', label: 'Shots' },
@@ -343,6 +346,8 @@ export default function Leaderboard({ embedded = false }) {
   }, [allRows, search, position, minGp, sort, team, country, ageMin, ageMax, rookiesOnly, viewId])
 
   const places = useMemo(() => placesFor(visible, sort.key), [visible, sort.key])
+  // Moves since the last game day: only meaningful in the points ranking, and only for a season with game-by-game data.
+  const moves = useMemo(() => (sort.key === 'points' && sort.dir === 'desc' ? rankChanges(visible, 'points', 'points_prev') : null), [visible, sort.key, sort.dir])
 
   const onSort = (col) =>
     setSort((s) =>
@@ -463,12 +468,13 @@ export default function Leaderboard({ embedded = false }) {
                 {columns.map((c) => (
                   <td
                     key={c.key}
-                    className={(c.text ? 'left ' : '') + (c.accent ? 'accent ' : '') + (c.lowIf?.(r) ? 'low ' : '') + (sort.key === c.key ? 'sorted ' : '') + (c.signed && r[c.key] != null ? (r[c.key] > 0 ? 'pos ' : r[c.key] < 0 ? 'neg ' : '') : '') + (PHONE_HIDDEN.has(c.key) ? 'hide-sm' : '')}
-                    title={c.lowIf?.(r) ? 'Small sample: treat this pace with caution' : undefined}
+                    className={(c.text ? 'left ' : '') + (c.accent ? 'accent ' : '') + (c.lowIf?.(r) ? 'low ' : '') + (sort.key === c.key ? 'sorted ' : '') + (c.signed && r[c.key] != null ? (r[c.key] > 0 ? 'pos ' : r[c.key] < 0 ? 'neg ' : '') : '') + (c.tone && !c.lowIf?.(r) ? c.tone(r) + ' ' : '') + (PHONE_HIDDEN.has(c.key) ? 'hide-sm' : '')}
+                    title={c.lowIf?.(r) ? 'Small sample: treat this pace with caution' : ({ pos: 'Hot: the recent pace is well above the season pace', neg: 'Cold: the recent pace is well below the season pace' })[c.tone?.(r)]}
                   >
                     {c.key === 'name' ? (
                       <span className="player-cell">
                         <RankBadge n={places[rankIndex].rank} tied={places[rankIndex].tied} />
+                        {moves && <RankMove change={shownMove(moves[rankIndex], places[rankIndex].rank, r.points !== r.points_prev)} />}
                         <Avatar playerId={r.player_id} team={r.team} season={season ?? undefined} name={r.name} size={34} />
                         <Link to={`/player/${r.player_id}`}>{r.name}</Link>
                         {r.traded && <span className="badge" title="Played for more than one team this season">↔ traded</span>}
@@ -481,8 +487,8 @@ export default function Leaderboard({ embedded = false }) {
                     ) : c.key === 'team' && r.team ? (
                       r.team.split(',').map((abbr, i) => (
                         <span key={abbr}>
-                          {i > 0 && ','}
-                          <Link to={`/team/${abbr}`}>{abbr}</Link>
+                          {i > 0 && ' '}
+                          <TeamLink abbrev={abbr} />
                         </span>
                       ))
                     ) : r[c.key] == null ? (

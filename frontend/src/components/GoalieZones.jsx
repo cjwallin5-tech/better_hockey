@@ -139,10 +139,14 @@ export default function GoalieZones({ playerId }) {
         </label>
       </div>
       {data.headline && <p><strong>{sentence(data.headline)}.</strong>{flagged.length === 0 && ' No zone is far enough from average to rule out chance.'}</p>}
-      <ZoneMap data={data} />
-      <GroupTable title="Zone" rows={data.zones.filter((z) => z.shots)} seasons={many} />
-      <GroupTable title="Shot type" rows={data.shot_types} />
-      <GroupTable title="Situation" rows={data.situations} />
+      <div className="zone-layout zone-wide">
+        <ZoneMap data={data} />
+        <div className="zone-tables">
+          <GroupTable title="Zone" rows={data.zones.filter((z) => z.shots)} seasons={many} />
+          <GroupTable title="Shot type" rows={data.shot_types} />
+          <GroupTable title="Situation" rows={data.situations} />
+        </div>
+      </div>
       <Note label="How expected goals are scaled">
         Expected goals come from our xG model scaled so that the league sits at zero in each zone, shot type and situation,
         which means the totals here can differ slightly from the GSAx in the shots section above.

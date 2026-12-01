@@ -25,6 +25,7 @@ import ScoreState from '../components/ScoreState.jsx'
 import ShooterZones from '../components/ShooterZones.jsx'
 import { SkaterForm } from '../components/Form.jsx'
 import { RolePanel } from '../components/Roles.jsx'
+import Info from '../components/Info.jsx'
 import { CorsiChart, DefenseBars, GameBars, PaceChart } from '../components/Charts.jsx'
 import PlayerBanner from '../components/PlayerBanner.jsx'
 import Awards from '../components/Awards.jsx'
@@ -186,53 +187,50 @@ export default function Player() {
                     id: 'role',
                     label: 'Role & usage',
                     content: (
-                      <>
+                      <div className="role-usage">
                         <RolePanel playerId={p.player_id} />
+                        <PenaltyKill p={p} />
 
-                        <h2>Possession &amp; special teams</h2>
-                        <p className="sub">
-                          5v5 shot attempts: {p.sat_for ?? '–'} for, {p.sat_against ?? '–'} against
-                          ({p.usat_for ?? '–'} / {p.usat_against ?? '–'} excluding blocked shots). Percentile among {peer_count} {peer_group} with at
-                          least {peer_min_gp} GP.
-                        </p>
-                        <StatCards stats={POSSESSION} p={p} percentiles={percentiles} />
+                        <h2>Ice time</h2>
                         <section className="tiles usage">
                           <Tile label="EV TOI" value={fmtToi(p.ev_toi_per_game)} />
                           <Tile label="PP TOI" value={fmtToi(p.pp_toi_per_game)} />
-                          <Tile label="SH TOI" value={fmtToi(p.sh_toi_per_game)} />
                           <Tile label="PP points" value={p.pp_points} />
-                          <Tile label="SH points" value={p.sh_points} />
                           <Tile label="Faceoff %" value={p.fo_win_pct == null ? null : `${fmtPct(p.fo_win_pct)}%`} />
                         </section>
-                        <PenaltyKill p={p} />
-                      </>
+                        <h2>Possession &amp; special teams<Info label="Possession and special teams">
+                          5v5 shot attempts: {p.sat_for ?? '–'} for, {p.sat_against ?? '–'} against
+                          ({p.usat_for ?? '–'} / {p.usat_against ?? '–'} excluding blocked shots). Percentile among {peer_count} {peer_group} with at
+                          least {peer_min_gp} GP.
+                        </Info></h2>
+                        <StatCards stats={POSSESSION} p={p} percentiles={percentiles} />
+                      </div>
                     ),
                   },
                   {
                     id: 'defense',
                     label: 'Defense',
                     content: (
-                      <>
-                        <h2>Defensive game</h2>
-                        <p className="sub">
+                      <div className="defense-tab">
+                        <h2>Defensive game<Info label="Defensive game">
                           Percentile among {peer_count} {peer_group} with at least {peer_min_gp} GP. Higher bar is
                           better for every stat, including giveaways.
-                        </p>
+                        </Info></h2>
                         <StatCards stats={DEFENSIVE} p={p} percentiles={percentiles} />
                         <DefenseProfile playerId={p.player_id} />
-                      </>
+                      </div>
                     ),
                   },
                   {
                     id: 'shooting',
                     label: 'Shooting',
                     content: (
-                      <>
+                      <div className="shooting-tab">
                         <ShooterZones playerId={p.player_id} />
                         <SkaterShots playerId={p.player_id} />
                         <LuckPanel playerId={p.player_id} />
                         <ScoreState playerId={p.player_id} />
-                      </>
+                      </div>
                     ),
                   },
                   {

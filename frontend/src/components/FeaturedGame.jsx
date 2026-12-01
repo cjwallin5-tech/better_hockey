@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import TeamMark from './TeamMark.jsx'
 import { useFavoriteTeam } from '../favorite.js'
-import { teamColor } from '../teamColors.js'
+import { matchupVars } from '../teamColors.js'
 
 const pct = (p) => `${Math.round(p * 100)}%`
 const startTime = (iso) => (iso ? new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '')
@@ -39,7 +39,7 @@ function teamNote(games, team) {
  * One game drawn big. When the team you follow plays and hasn't started, that is the game; otherwise it is the day's most
  * worth-watching game that has not started (the ranking from the Tonight page): both teams, the win chances and why it is worth a look.
  */
-export default function FeaturedGame({ selectedId = null, live = {}, onShown }) {
+export default function FeaturedGame({ selectedId = null, live = {}, onShown, onReady }) {
   const { favorite } = useFavoriteTeam()
   const [state, setState] = useState({ key: null, games: null })
   const key = favorite ?? ''
@@ -59,6 +59,8 @@ export default function FeaturedGame({ selectedId = null, live = {}, onShown }) 
   const game = picked ?? yours ?? open[0] ?? null
   const shownId = game?.game_id ?? null
   useEffect(() => { onShown?.(shownId) }, [shownId, onShown])
+  const loaded = games !== null
+  useEffect(() => { if (loaded) onReady?.(shownId !== null) }, [loaded, shownId, onReady])   // tells the page whether there is a game to show at all
   if (!games || !game) return null
 
   const l = live[game.game_id]
@@ -73,7 +75,7 @@ export default function FeaturedGame({ selectedId = null, live = {}, onShown }) 
   const name = (side) => game[`${side}_info`]?.name ?? game[side]
   const label = picked ? (l ? 'Live now' : over ? 'Final' : 'Tonight') : isYours ? `${favorite} tonight` : 'Game of the night'
   return (
-    <section className="featured" style={{ '--away': teamColor(game.away), '--home': teamColor(game.home) }} aria-label={label}>
+    <section className="featured" style={matchupVars(game.away, game.home)} aria-label={label}>
       <div className="feat-top">
         <span className="feat-label">{label}</span>
         {note && <span className="feat-note">{note}</span>}

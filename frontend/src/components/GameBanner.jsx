@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import TeamMark from './TeamMark.jsx'
-import { teamColor } from '../teamColors.js'
+import { matchupVars } from '../teamColors.js'
 
 const longDate = (iso) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
@@ -25,7 +25,7 @@ export default function GameBanner({ g, score, finished, goals, teams, hasShots 
   const ot = ls[g.away][3] + ls[g.home][3] > 0
   const cols = ot ? ['1', '2', '3', 'OT'] : ['1', '2', '3']
   return (
-    <header className="game-banner" style={{ '--away': teamColor(g.away), '--home': teamColor(g.home) }}>
+    <header className="game-banner" style={matchupVars(g.away, g.home)}>
       <div className="gb-status">{status} · {longDate(g.game_date)}</div>
       <div className="gb-teams">
         {sides.map((s, i) => (

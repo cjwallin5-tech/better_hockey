@@ -155,10 +155,14 @@ export default function ShooterZones({ playerId }) {
       {data.total.attempts === 0 ? <p className="status">No attempts in this selection.</p> : (
         <>
           {data.headline && <p><strong>{sentence(data.headline)}.</strong>{flagged.length === 0 && ' No zone is far enough from average to rule out chance.'}</p>}
-          <ZoneMap data={data} />
-          <GroupTable title="Zone" rows={data.zones.filter((z) => z.attempts)} zones />
-          <GroupTable title="Shot type" rows={data.shot_types} />
-          <GroupTable title="Situation" rows={data.situations} />
+          <div className="zone-layout">
+            <ZoneMap data={data} />
+            <div className="zone-tables">
+              <GroupTable title="Zone" rows={data.zones.filter((z) => z.attempts)} zones />
+              <GroupTable title="Shot type" rows={data.shot_types} />
+              <GroupTable title="Situation" rows={data.situations} />
+            </div>
+          </div>
           <Note label="How expected goals are scaled">
             Expected goals come from our xG model, scaled so each season matches its real goals and then so the league sits at zero in
             each zone, shot type and situation. A player who finishes well everywhere shows a positive number in every zone.

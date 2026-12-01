@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import RestBadge from '../components/RestBadge.jsx'
 import TeamMark from '../components/TeamMark.jsx'
-import { teamColor } from '../teamColors.js'
+import { matchupVars } from '../teamColors.js'
 import { useRoster } from '../roster.js'
 import { useWatchlist } from '../watchlist.js'
 import { useFavoriteTeam } from '../favorite.js'
@@ -97,7 +97,7 @@ function GameCard({ g, mine, liveGame }) {  // mine: null, 'team' (the team you 
   const homeWin = g.home_win
   const stars = [...g.stars.away, ...g.stars.home]
   return (
-    <li className={`tn-card${live ? ' live' : ''}`} style={{ '--away': teamColor(g.away), '--home': teamColor(g.home) }}>
+    <li className={`tn-card${live ? ' live' : ''}`} style={matchupVars(g.away, g.home)}>
       <div className="tn-head">
         {mine && <span className="tn-rank tn-mine" title={mine === 'team' ? 'Your team plays in this game' : 'A team on your watchlist plays in this game'}>{mine === 'team' ? 'Your team' : 'Watchlist'}</span>}
         <span className="tn-time">{startTime(g.start_time)}</span>
