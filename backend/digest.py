@@ -34,6 +34,7 @@ import teamlog
 import teamstreaks
 import roles_db
 import tradewatch
+import mailhtml
 import weekly
 
 ET = ZoneInfo("America/New_York")
@@ -557,7 +558,7 @@ def render(d, w=None, week=None, labels=None):
 def due_users(conn):
     return conn.execute(
         """SELECT u.id, u.email, coalesce(f.players, '[]'::jsonb) AS players, coalesce(f.scoring, '{}'::jsonb) AS scoring,
-                  coalesce(f.league, '{}'::jsonb) AS league, p.last_sent_on
+                  coalesce(f.league, '{}'::jsonb) AS league, coalesce(f.prefs->>'past', 'default') AS past, p.last_sent_on
            FROM digest_pref p JOIN app_user u ON u.id = p.user_id LEFT JOIN fantasy_state f ON f.user_id = u.id
            WHERE p.enabled AND (coalesce(jsonb_array_length(f.players), 0) > 0
                                 OR EXISTS (SELECT 1 FROM watch_item w WHERE w.user_id = u.id)
@@ -566,9 +567,9 @@ def due_users(conn):
              AND (p.last_sent_on IS NULL OR p.last_sent_on < (now() AT TIME ZONE 'America/New_York')::date)""").fetchall()
 
 
-def send_with_retry(to, subject, body, attempts=SEND_ATTEMPTS, wait=SEND_WAIT_SECONDS, sleep=time.sleep):
+def send_with_retry(to, subject, body, attempts=SEND_ATTEMPTS, wait=SEND_WAIT_SECONDS, sleep=time.sleep, html=None):
     """mail.send, retried: launchd often fires right as the Mac wakes, before the network is back."""
-    return mail.send_with_retry(to, subject, body, attempts, wait, sleep)
+    return mail.send_with_retry(to, subject, body, attempts, wait, sleep, html) if html else mail.send_with_retry(to, subject, body, attempts, wait, sleep)
 
 
 def main(argv):
@@ -602,10 +603,10 @@ def main(argv):
             watched = {int(i["ref"]) for i in items if i["kind"] == "player"}
             week = None
             if sunday and players:   # one week-ahead section per roster, each under its own league's scoring and slots
-                parts = [("Personal roster", weekly.section(u["players"], u["scoring"], u["league"], shared))] if u["players"] else []
+                parts = [("Personal roster", weekly.section(u["players"], u["scoring"], u["league"], shared, u["past"]))] if u["players"] else []
                 for lg in mine:
                     scoring, shape = league_inputs(u["scoring"], u["league"], lg["settings"], lg["own"])
-                    parts.append((lg["name"], weekly.section(lg["players"], scoring, shape, shared)))
+                    parts.append((lg["name"], weekly.section(lg["players"], scoring, shape, shared, u["past"])))
                 week = week_text(parts)
             out = render(gather(conn, players, league, watched=watched, absent=absent, fits=fits),
                          gather_watch(conn, items, roster_ids, ms, league), week, labels)
@@ -618,7 +619,7 @@ def main(argv):
             if not config.SMTP_HOST:
                 print("SMTP_HOST is not set, so nothing can be sent. Use --dry to preview.")
                 return 1
-            if send_with_retry(u["email"], *out):
+            if send_with_retry(u["email"], *out, html=mailhtml.to_html(out[1])):
                 conn.execute("UPDATE digest_pref SET last_sent_on = (now() AT TIME ZONE 'America/New_York')::date "
                              "WHERE user_id = %s", (u["id"],))
                 conn.commit()

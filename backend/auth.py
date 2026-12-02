@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS fantasy_state (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE fantasy_state ADD COLUMN IF NOT EXISTS league JSONB NOT NULL DEFAULT '{}';
+ALTER TABLE fantasy_state ADD COLUMN IF NOT EXISTS prefs JSONB NOT NULL DEFAULT '{}';
 CREATE TABLE IF NOT EXISTS favorite_team (
     user_id BIGINT PRIMARY KEY REFERENCES app_user(id) ON DELETE CASCADE,
     team    TEXT NOT NULL
@@ -271,6 +272,72 @@ def put_fantasy_state(state: FantasyState, request: Request):
             (user["id"], Jsonb(players), Jsonb(scoring), Jsonb(league)),
         )
     return {"players": players, "scoring": scoring, "league": league}
+
+
+# --- Fantasy preferences kept on the account: how much past seasons count, and the players marked taken --------------
+PAST_CHOICES = ("less", "default", "more")
+TAKEN_SCOPE_RE = re.compile(r"^(personal|league-[0-9]{1,9})$")
+MAX_TAKEN_SCOPES = 30
+MAX_TAKEN_PER_SCOPE = 500
+
+
+class PrefsIn(BaseModel):
+    past: str | None = None
+    taken: dict = {}
+
+
+def clean_prefs(raw):
+    """{past: 'less'|'default'|'more', taken: {scope: {player id: name}}} keeping only what is valid. `past` is left out when it is
+    missing or not one of the choices; `taken` scopes are 'personal' or 'league-<id>', each holding up to MAX_TAKEN_PER_SCOPE players."""
+    if not isinstance(raw, dict):
+        return {}
+    out = {}
+    if raw.get("past") in PAST_CHOICES:
+        out["past"] = raw["past"]
+    taken = {}
+    for scope, players in (raw.get("taken") if isinstance(raw.get("taken"), dict) else {}).items():
+        if len(taken) >= MAX_TAKEN_SCOPES:
+            break
+        if not isinstance(scope, str) or not TAKEN_SCOPE_RE.match(scope) or not isinstance(players, dict):
+            continue
+        kept = {}
+        for pid, name in players.items():
+            if len(kept) >= MAX_TAKEN_PER_SCOPE:
+                break
+            if isinstance(pid, str) and pid.isdigit() and len(pid) <= 9 and isinstance(name, str) and name.strip():
+                kept[str(int(pid))] = name.strip()[:100]
+        if kept:
+            taken[scope] = kept
+    if taken:
+        out["taken"] = taken
+    return out
+
+
+@router.get("/fantasy/prefs")
+def get_fantasy_prefs(request: Request):
+    """The saved preferences, with saved=False when this account has never saved any (so a browser can upload its own)."""
+    with psycopg.connect(config.DATABASE_URL, row_factory=dict_row) as conn:
+        user = current_user(conn, request)
+        if not user:
+            raise HTTPException(401, "Not signed in")
+        row = conn.execute("SELECT prefs FROM fantasy_state WHERE user_id = %s", (user["id"],)).fetchone()
+    prefs = clean_prefs(row["prefs"]) if row else {}
+    return {"saved": bool(row) and bool(row["prefs"]), "past": prefs.get("past", "default"), "taken": prefs.get("taken", {})}
+
+
+@router.put("/fantasy/prefs")
+def put_fantasy_prefs(body: PrefsIn, request: Request):
+    prefs = clean_prefs({"past": body.past, "taken": body.taken})
+    with psycopg.connect(config.DATABASE_URL, row_factory=dict_row) as conn:
+        user = current_user(conn, request)
+        if not user:
+            raise HTTPException(401, "Not signed in")
+        conn.execute(
+            """INSERT INTO fantasy_state (user_id, prefs) VALUES (%s, %s)
+               ON CONFLICT (user_id) DO UPDATE SET prefs = EXCLUDED.prefs""",
+            (user["id"], Jsonb(prefs)),
+        )
+    return {"saved": True, "past": prefs.get("past", "default"), "taken": prefs.get("taken", {})}
 
 
 # --- The team a user follows most closely ("My team") ------------------------------------------------

@@ -175,3 +175,16 @@ export function takenByOthers(league) {
   for (const t of league.teams) if (!t.mine) for (const p of t.players) out.set(p.id, t.name)
   return out
 }
+
+/**
+ * Who owns whom, when it is fully known: { taken: Set of ids on other teams, mine: Set of ids on your team } for a league where every other
+ * team has entered at least as many players as there are starting slots, otherwise null. Used to measure value against the best free player;
+ * with partial rosters the free pool would look too strong, so then values use the average player instead.
+ */
+export function fullOwnership(league, slots) {
+  if (!league) return null
+  const others = league.teams.filter((t) => !t.mine)
+  const starters = Object.values(slots ?? {}).reduce((t, n) => t + (Number(n) || 0), 0)
+  if (others.length === 0 || others.some((t) => t.players.length < starters)) return null
+  return { taken: new Set(others.flatMap((t) => t.players.map((p) => p.id))), mine: new Set(league.teams.filter((t) => t.mine).flatMap((t) => t.players.map((p) => p.id))) }
+}

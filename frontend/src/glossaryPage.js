@@ -125,7 +125,7 @@ export const GROUPS = [
     id: 'fantasy',
     title: 'Fantasy',
     terms: [
-      { id: 'replacement', name: 'Value over replacement', abbr: 'Value', what: 'How many fantasy points a player is worth over the rest of the season compared with a player you could pick up for free, under your own league’s scoring.' },
+      { id: 'replacement', name: 'Value over baseline', abbr: 'Value', what: 'How many fantasy points a player is worth over the rest of the season compared with the average regular at his position, or the best free player when every roster in your league is known, under your own league’s scoring.' },
       { id: 'expected-fp', name: 'Expected fantasy points', abbr: 'Expected FP/GP, Projected FP', what: 'Fantasy points per game we expect going forward, after pulling a short sample toward the player’s record or the league average, times the games left.' },
     ],
   },

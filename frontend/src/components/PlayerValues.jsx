@@ -38,8 +38,8 @@ export default function PlayerValues({ data, values, rosterIds, onAdd, categorie
   return (
     <section>
       <h2>Player values<Info label="Player values">{categories
-          ? `Each player's worth over the rest of the season in your categories: how far above the rostered pool they are in each category you count, added up as z-scores, minus the best player at their position you could pick up for free. A player at replacement level is worth 0. The z-scores are measured against how much real outcomes vary, so a mostly-luck category (shutouts, save %) moves values little, and values start small early in the season and grow as the sample does.`
-          : `Each player's worth over the rest of the season, in fantasy points above the best player at their position you could pick up for free, using your league scoring and size (Scoring & backup tab). A player at replacement level is worth 0. Early in the season a short sample is pulled toward the player's own record from the last two seasons (rookies toward the position average), so a hot week doesn't read as a new talent level.`}
+          ? `Each player's worth over the rest of the season in your categories: how far above the rostered pool they are in each category you count, added up as z-scores, minus the average regular at their position (or the best free player when every team's roster in your league is known). A player at that baseline is worth 0. The z-scores are measured against how much real outcomes vary, so a mostly-luck category (shutouts, save %) moves values little, and values start small early in the season and grow as the sample does.`
+          : `Each player's worth over the rest of the season, in fantasy points above the average regular at their position (or the best free player when every team's roster in your league is known), using your league scoring and size (Scoring & backup tab). A player at that baseline is worth 0. Early in the season a short sample is pulled toward the player's own record from the last two seasons (rookies toward the position average), so a hot week doesn't read as a new talent level.`}
         {' '}Games left are scaled by how often the player has played. It can't see injuries or role changes still to come.</Info></h2>
       {categories && categories.skater.length + categories.goalie.length === 0 && (
         <p className="notice">No categories are selected, so everyone is worth 0. Pick your categories in the Scoring &amp; backup tab.</p>
@@ -65,14 +65,14 @@ export default function PlayerValues({ data, values, rosterIds, onAdd, categorie
                 <>
                   <th title="Fantasy points per game so far">FP/GP</th>
                   <th title="The rate we expect going forward, after pulling a short sample toward the player's record or the average">Expected FP/GP</th>
-                  <th title="Expected rate minus the replacement level at the position">vs replacement</th>
+                  <th title="Expected rate minus the baseline at the position">vs replacement</th>
                 </>
               )}
               <th title={describe('Games left')}>Games left</th>
               {categories && (cols
                 ? cols.map((d) => <th key={d.key} title={`${d.label}: z-score${d.sign < 0 ? ' (lower is better, so fewer is positive)' : ''}`}>{d.short}</th>)
                 : <th className="left" title="The categories where the player is furthest above the pool">Strengths (z)</th>)}
-              <th title={categories ? 'Total z-score above replacement over the rest of the season' : 'Fantasy points above replacement over the rest of the season'}>Value</th><th />
+              <th title={categories ? 'Total z-score above the baseline over the rest of the season' : 'Fantasy points above the baseline over the rest of the season'}>Value</th><th />
             </tr>
           </thead>
           <tbody>

@@ -1925,3 +1925,172 @@ table.board .player-cell { gap: 12px; }
 #root .shooting-tab .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 @media (max-width: 900px) { #root .shooting-tab .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 600px) { #root .shooting-tab .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Mock draft review: the grade beside the summary, and warn-coloured table cells */
+td.warn { color: var(--warn); }
+.draft-grade { display: flex; align-items: center; gap: 24px; margin: 12px 0 20px; }
+.grade-letter { font-size: 3.2rem; font-weight: 700; line-height: 1; min-width: 96px; text-align: center; padding: 14px 8px; border: 2px solid var(--accent, currentColor); border-radius: 12px; color: var(--accent, inherit); }
+
+/* My week: a checklist across the top, then one card per step */
+.week-checklist { list-style: none; margin: 8px 0 20px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.week-checklist button { width: 100%; height: 100%; text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; background: var(--card); border: 1px solid var(--border, rgba(128,128,128,.3)); border-radius: 10px; color: inherit; cursor: pointer; }
+.week-checklist small { color: var(--muted, inherit); }
+.week-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--muted, #888); box-sizing: border-box; }
+.week-dot.done { background: var(--good, #2e8b57); border-color: var(--good, #2e8b57); }
+.week-dot.todo { background: var(--warn); border-color: var(--warn); }
+.week-steps { display: grid; gap: 16px; }
+.week-step { background: var(--card); border: 1px solid var(--border, rgba(128,128,128,.3)); border-radius: 12px; padding: 14px 18px; }
+.week-step header { display: flex; align-items: baseline; gap: 10px; }
+.week-step h3 { margin: 0; }
+.week-step-n { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-bg); color: var(--accent); font-weight: 700; font-size: .85rem; flex: none; }
+.week-step-status { margin-left: auto; }
+.week-step-body { margin: 8px 0; }
+@media (max-width: 800px) { .week-checklist { grid-template-columns: 1fr 1fr; } }
+
+/* My week rows: one tight line per item, small detail inline after the name */
+.week-rows { list-style: none; margin: 0; padding: 0; display: grid; }
+.week-rows li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 6px 0; border-top: 1px solid var(--line); }
+.week-rows li:first-child { border-top: 0; }
+.week-rows li > span { min-width: 0; }
+.week-rows a { font-weight: 600; color: var(--text); }
+.week-rows small { color: var(--muted); font-size: 12px; margin-left: 8px; }
+.week-rows .badge { margin-left: 8px; }
+.week-sub { margin: 14px 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.week-rows .link-button { margin-left: 10px; font-size: 12px; }
+
+/* Phone polish. Everything here is inside the 600px query, so the desktop layout does not change. */
+@media (max-width: 600px) {
+  /* Fantasy summary: two across instead of four tall cards, and "2 / 0" stays on one line */
+  #root .fantasy-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 22px; }
+  #root .fantasy-summary .tile { padding: 12px; }
+  .fantasy-summary .tile strong { font-size: 24px; }
+  .fantasy-summary .tile strong span { display: inline; font-family: inherit; font-size: inherit; }
+  .fantasy-summary .tile strong .good-text { color: var(--good); }
+  .fantasy-summary .tile strong .bad-text { color: var(--bad); }
+
+  /* My week: the five steps, and each step's heading, fit a narrow column */
+  .week-checklist li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .week-step { padding: 12px 14px; }
+  .week-step header { flex-wrap: wrap; row-gap: 2px; }
+  .week-step-status { flex-basis: 100%; margin-left: 34px; }
+
+  /* Player and team banners: buttons sit side by side, the watermark stays out of the way, stats line up in three columns */
+  .banner-mark { right: -70px; opacity: .05; }
+  .player-banner .header-actions { gap: 8px; }
+  .player-banner .header-actions > * { flex: none; }
+  .banner-stats, .team-banner .banner-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 16px; margin-top: 20px; padding-top: 18px; }
+  .banner-stats dd { font-size: 22px; white-space: nowrap; }
+  .banner-stats dt { font-size: 11px; letter-spacing: .02em; }
+  .player-banner .banner-id { align-items: flex-start; }
+  .banner-stats .big { grid-column: span 1; }
+  .banner-stats .big dd { font-size: 28px; }
+  .banner-stats small { overflow-wrap: anywhere; }
+  .banner-logo, .banner-logo .logo { width: 64px; height: 64px; }
+
+  /* Standings: the default view keeps W, L, OTL, PTS and diff on screen; GP, pace, L10 and streak stay on desktop and in the wider views */
+  .standings-table:not(.more):not(.has-stat) :is(th, td):is(:nth-child(2), :nth-last-child(1), :nth-last-child(2), :nth-last-child(4)) { display: none; }
+  .standings-table:not(.more):not(.has-stat) { min-width: 0; }
+  .standings-table:not(.more):not(.has-stat) col.col-team { width: 46%; }
+  .standings-table .badge.wc { margin-left: 0; padding: 0 3px; font-size: 10px; }
+  .standings-table .team-inner { gap: 5px; }
+  .standings-table:not(.more):not(.has-stat) col:is(:nth-child(2), :nth-last-child(1), :nth-last-child(2), :nth-last-child(4)) { display: none; }
+
+  /* Wide leaderboards: the player's name stays put while the stats scroll sideways, and the team column stops taking spare width */
+  table.board :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--card); box-shadow: 1px 0 0 var(--line); }
+  table.board :is(th, td):nth-child(2) { max-width: 88px; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* Phone app feel: a bottom tab bar, thumb-sized controls, no zoom-on-focus. Wide screens never see the tab bar. */
+.tabbar { display: none; }
+@media (max-width: 700px) {
+  html { -webkit-tap-highlight-color: transparent; scroll-padding-top: 72px; }
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); overscroll-behavior-y: none; }
+  button, a, select, summary, [role="button"] { touch-action: manipulation; }
+
+  .nav-menu-btn { display: none; }
+  .topbar .nav-panel { max-height: calc(100dvh - 62px - 64px - env(safe-area-inset-bottom, 0px)); }
+
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: 0 max(4px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left, 0px));
+    background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--line);
+  }
+  .tabbar-item {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 56px; padding: 6px 2px 4px;
+    border: 0; border-radius: 0; background: none; color: var(--muted); font: inherit; font-size: 10.5px; font-weight: 600; letter-spacing: .01em;
+    text-decoration: none; cursor: pointer;
+  }
+  .tabbar-item svg { display: block; }
+  .tabbar-item.active { color: var(--accent); }
+  .tabbar-item:active { background: color-mix(in srgb, var(--text) 6%, transparent); }
+  .tabbar-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+
+  /* Thumb-sized controls, and 16px text in fields so iOS does not zoom the page when one is focused */
+  main input:not([type="checkbox"]):not([type="radio"]), main select, main textarea, .global-search input { font-size: 16px; min-height: 44px; }
+  main button:not(.link-button):not(.glance-link), .tabs button, .subtabs button { min-height: 40px; }
+  main input[type="checkbox"], main input[type="radio"] { width: 20px; height: 20px; }
+  .tabs button, .subtabs button { padding-left: 12px; padding-right: 12px; }
+  .table-wrap tbody td { padding-top: 11px; padding-bottom: 11px; }
+
+  /* Page titles: less display type, tighter intro */
+  main > header:not(.player-banner) { margin-bottom: 14px; }
+  main > header:not(.player-banner) > p { font-size: 15px; line-height: 1.5; }
+
+  .sc-status { white-space: nowrap; }
+  .feat-top { flex-wrap: wrap; row-gap: 4px; }
+  .feat-time { white-space: nowrap; }
+  .feat-note { order: 3; flex-basis: 100%; margin: 0; }
+}
+
+/* Phone spacing: more air between sections, inside cards, around controls and between table rows. Phones only. */
+@media (max-width: 600px) {
+  body { line-height: 1.55; }
+  #root main { padding: 28px 20px 56px; }
+  h1 { margin-bottom: 12px; }
+  #root h2 { margin: 48px 0 16px; }
+  h3 { margin-top: 28px; margin-bottom: 10px; }
+  p { line-height: 1.6; }
+  .block { margin-top: 56px; }
+
+  .controls { gap: 18px 14px; margin-bottom: 24px; }
+  .controls label { gap: 10px; }
+  .tabs, .subtabs { margin-bottom: 24px; }
+  .tabs button, .subtabs button { padding-top: 10px; padding-bottom: 10px; }
+
+  .card { padding: 20px; }
+  .tiles, .tiles-compact, .tiles-sm, .home-grid, .glance-grid, .charts { gap: 18px; }
+  #root .tile, #root .def-card { padding: 18px; }
+  .tile > small { margin-top: 6px; }
+  #root .fantasy-summary { gap: 14px; margin-bottom: 32px; }
+  #root .fantasy-summary .tile { padding: 16px; }
+
+  .table-wrap tbody td { padding-top: 14px; padding-bottom: 14px; }
+  .table-wrap thead th { padding-top: 14px; padding-bottom: 14px; }
+  table.board tbody td { padding-top: 15px; padding-bottom: 15px; }
+
+  .player-banner { padding: 26px 20px; margin-bottom: 36px; }
+  .banner-stats, .team-banner .banner-stats { gap: 20px 16px; margin-top: 24px; padding-top: 22px; }
+
+  .week-steps { gap: 20px; }
+  .week-step { padding: 18px; }
+  .week-step-body { margin: 12px 0; }
+  .week-checklist { gap: 12px; margin-bottom: 28px; }
+  .week-checklist button { padding: 14px; gap: 6px; }
+  .week-rows li { padding: 11px 0; }
+  .glance-list { gap: 14px; }
+  .nav-panel-grid { gap: 12px; }
+  .topbar .nav-panel a { padding: 15px 16px; }
+
+  /* Filter rows: each labelled control gets its own full-width line, label above */
+  .controls > label:not(.inline-check):not(:has(input[type="checkbox"])) { flex: 1 1 100%; width: 100%; flex-direction: column; align-items: stretch; gap: 6px; font-size: 13px; }
+  #root .controls > label:not(.inline-check) select, #root .controls > label:not(.inline-check) input:not([type="checkbox"]) { width: 100%; max-width: none; }
+
+  /* Names in leaderboards never get cut: the cell grows to fit and a long name wraps onto a second line */
+  table.board td:first-child, table.board th:first-child { max-width: 200px; min-width: 150px; overflow: visible; white-space: normal; }
+  table.board .player-cell { display: flex; align-items: center; gap: 8px; }
+  table.board .player-cell a { overflow: visible; white-space: normal; line-height: 1.25; }
+  table.board .player-cell .rank-move { flex: none; min-width: 22px; }
+  .table-wrap table:not(.standings-table) :is(td, th):first-child { max-width: 200px; overflow: visible; text-overflow: clip; white-space: normal; }
+  .table-wrap table:not(.standings-table) td:first-child a { overflow-wrap: break-word; }
+}

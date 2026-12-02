@@ -35,15 +35,26 @@ test('cleanLeague bounds and defaults', () => {
   assert.deepEqual(Object.keys(cleanLeague(null).slots), GROUPS)
 })
 
-test('replacement level is the first player who would not start, and is worth zero', () => {
-  // 2 teams x 1 center slot = 2 starters, so the third-best center is replacement level
+test('without ownership the baseline is the average regular, so values add up to zero within a position', () => {
   const skaters = [sk(1, 20, 10), sk(2, 16, 10), sk(3, 10, 10), sk(4, 4, 10)]
   const v = playerValues({ skaters, goalies: [], scoring: GOALS, league: league(2, { C: 1 }) })
   assert.equal(v.get(1).groupRank, 1)
-  assert.equal(v.get(3).replacement, v.get(3).shrunk)
+  near([1, 2, 3, 4].reduce((t, id) => t + v.get(id).above, 0), 0)
+  assert.ok(v.get(1).value > v.get(2).value && v.get(2).value > 0)
+  assert.ok(v.get(4).value < 0, 'below the average is negative')
+})
+
+test('with every roster known the baseline is the best free player at the position', () => {
+  const skaters = [sk(1, 20, 10), sk(2, 16, 10), sk(3, 10, 10), sk(4, 4, 10)]
+  const ownership = { taken: new Set([1, 2]), mine: new Set() }
+  const v = playerValues({ skaters, goalies: [], scoring: GOALS, league: league(2, { C: 1 }), ownership })
+  assert.equal(v.get(3).replacement, v.get(3).shrunk)          // the best center nobody holds
   near(v.get(3).value, 0)
   assert.ok(v.get(1).value > v.get(2).value && v.get(2).value > 0)
-  assert.ok(v.get(4).value < 0, 'below replacement is negative')
+  assert.ok(v.get(4).value < 0)
+  // a player on your own roster does not set the baseline
+  const mine = playerValues({ skaters, goalies: [], scoring: GOALS, league: league(2, { C: 1 }), ownership: { taken: new Set([1]), mine: new Set([2]) } })
+  assert.equal(mine.get(3).replacement, mine.get(3).shrunk)
 })
 
 test('a position is only compared with its own position', () => {
@@ -52,9 +63,8 @@ test('a position is only compared with its own position', () => {
     sk(3, 6, 10, { position: 'D' }), sk(4, 2, 10, { position: 'D' }),
   ]
   const v = playerValues({ skaters, goalies: [], scoring: GOALS, league: league(1, { C: 1, D: 1 }) })
-  // each group has one starter, so the second player in each is replacement
-  near(v.get(2).value, 0)
-  near(v.get(4).value, 0)
+  assert.ok(v.get(1).value > 0 && v.get(2).value < 0)         // each position is measured against its own average
+  assert.ok(v.get(3).value > 0 && v.get(4).value < 0)
   assert.ok(v.get(3).value > 0, 'the best defenseman has value even though a center scores more')
 })
 
@@ -66,7 +76,7 @@ test('goalies are valued against goalies using goalie scoring', () => {
   const v = playerValues({ skaters: [sk(1, 20, 10)], goalies, scoring: { wins: 4, goals: 1 }, league: league(1, { G: 1, C: 1 }) })
   assert.equal(v.get(10).group, 'G')
   assert.ok(v.get(10).value > 0)
-  near(v.get(11).value, 0)
+  assert.ok(v.get(11).value < 0)
 })
 
 test('value scales with games left and with how often the player plays', () => {

@@ -56,11 +56,11 @@ const gamesTitle = (r) => (r.games == null ? '' : `${r.games} games in the next 
  * Players not on your roster, with the reasons to pick one up: value over the rest of the season in your league, a bigger
  * role, a hot stretch, results below what the shots support, and games this week.
  */
-export default function WaiverWire({ data, kind, values, rosterIds, league, taken = null, leagueName = '', onAdd }) {
+export default function WaiverWire({ data, kind, values, rosterIds, league, taken = null, leagueKnown = false, marks = new Map(), onMark, onUnmark, leagueName = '', onAdd }) {
   const [sort, setSort] = useState('value')
   const [position, setPosition] = useState('all')
   const [search, setSearch] = useState('')
-  const [likelyAvailable, setLikelyAvailable] = useState(true)
+  const [likelyAvailable, setLikelyAvailable] = useState(false)   // a guess, so off unless asked for
   const [hideTaken, setHideTaken] = useState(true)
   const [hideHurt, setHideHurt] = useState(true)
   const [showAll, setShowAll] = useState(false)
@@ -82,7 +82,7 @@ export default function WaiverWire({ data, kind, values, rosterIds, league, take
 
   return (
     <section>
-      <h2>Waiver wire: {goalie ? 'goalies' : 'skaters'}<Info label="Waiver wire">Players not on your roster. Value is over the rest of the season in your league settings (0 is a replacement-level player you could always find).
+      <h2>Waiver wire: {goalie ? 'goalies' : 'skaters'}<Info label="Waiver wire">Players not on your roster. Value is over the rest of the season in your league settings (0 is the average regular at the position, or the best free player when your league's rosters are all known).
         {' '}{activeSort.hint}.</Info></h2>
       <div className="tabs" role="tablist" aria-label="Sort the waiver wire">
         {sorts.map((s) => (
@@ -102,21 +102,28 @@ export default function WaiverWire({ data, kind, values, rosterIds, league, take
         </label>
         {taken ? (
           <label className="h2h-pick">
-            <span><input type="checkbox" checked={hideTaken} onChange={(e) => setHideTaken(e.target.checked)} /> Hide players on other teams in {leagueName || 'your league'}</span>
+            <span><input type="checkbox" checked={hideTaken} onChange={(e) => setHideTaken(e.target.checked)} /> Hide players on other teams{leagueKnown ? ` in ${leagueName || 'your league'}` : ' that you marked taken'}</span>
           </label>
         ) : (
           <label className="h2h-pick">
-            <span><input type="checkbox" checked={likelyAvailable} onChange={(e) => setLikelyAvailable(e.target.checked)} /> Likely available only</span>
+            <span><input type="checkbox" checked={likelyAvailable} onChange={(e) => setLikelyAvailable(e.target.checked)} /> Hide players a league like yours has probably rostered (a guess)</span>
           </label>
         )}
         <label className="h2h-pick">
           <span><input type="checkbox" checked={hideHurt} onChange={(e) => setHideHurt(e.target.checked)} /> Hide players who are out</span>
         </label>
       </div>
+      {marks.size > 0 && (
+        <p className="muted">
+          Marked taken: {[...marks].map(([id, n]) => (<span key={id} style={{ marginRight: 10, whiteSpace: 'nowrap' }}>{n} <button className="link-button" onClick={() => onUnmark(id)}>Undo</button></span>))}
+        </p>
+      )}
       {taken && (
         <Note label="How availability is known">
-          Availability comes from the rosters in {leagueName || 'your league'}: {taken.size} players are on other teams. A team with no roster entered yet
-          counts as having nobody, so players it holds may still show here.
+          {leagueKnown
+            ? <>Availability comes from the rosters in {leagueName || 'your league'} and the players you marked taken: {taken.size} players are unavailable. A team with no roster entered yet
+              counts as having nobody, so players it holds may still show here.</>
+            : <>Only the {taken.size} players you marked taken are hidden. The site can't see who owns whom in your real league.</>}
         </Note>
       )}
       {!taken && likelyAvailable && (
@@ -160,9 +167,11 @@ export default function WaiverWire({ data, kind, values, rosterIds, league, take
                     {r.luck?.flag === 'cold' && <span className="badge" title={goalie ? 'Saving fewer than the shots faced should allow: likely to improve' : 'Scoring below what the shots and chances support: likely to rebound'}>due</span>}
                     {r.luck?.flag === 'hot' && <span className="badge caution" title={goalie ? 'Saving more than the shots faced should allow: may cool off' : 'Scoring above what the shots and chances support: may cool off'}>running hot</span>}
                     {r.ownedBy && <span className="badge caution" title={`On ${r.ownedBy} in your league`}>on {r.ownedBy}</span>}
-                    {r.likelyOwned && <span className="badge caution" title="Ranks high enough that a league your size has probably rostered this player">likely owned</span>}
                   </td>
-                  <td><button className="link-button" onClick={() => onAdd({ player_id: r.id, name: r.name }, kind)}>Add</button></td>
+                  <td>
+                    <button className="link-button" onClick={() => onAdd({ player_id: r.id, name: r.name }, kind)}>Add</button>
+                    {onMark && <> <button className="link-button" title="Taken in your real league: stop suggesting him" onClick={() => onMark(r.id, r.name)}>Taken</button></>}
+                  </td>
                 </tr>
               ))}
             </tbody>

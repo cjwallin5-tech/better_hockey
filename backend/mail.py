@@ -11,15 +11,17 @@ import config
 log = logging.getLogger("uvicorn.error")
 
 
-def send(to: str, subject: str, body: str) -> bool:
-    """Send a plain-text email; True when the SMTP server accepted it."""
+def send(to: str, subject: str, body: str, html: str | None = None) -> bool:
+    """Send an email (plain text, plus an HTML version when given); True when the SMTP server accepted it."""
     if not config.SMTP_HOST:
         return False
     if config.RESEND_API_KEY:
-        return _send_resend(to, subject, body)
+        return _send_resend(to, subject, body, html)
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"] = config.SMTP_FROM, to, subject
     msg.set_content(body)
+    if html:
+        msg.add_alternative(html, subtype="html")
     try:
         with smtplib.SMTP(config.SMTP_HOST, config.SMTP_PORT, timeout=15) as smtp:
             smtp.starttls()
@@ -32,13 +34,13 @@ def send(to: str, subject: str, body: str) -> bool:
         return False
 
 
-def _send_resend(to: str, subject: str, body: str) -> bool:
+def _send_resend(to: str, subject: str, body: str, html: str | None = None) -> bool:
     """Send through Resend's HTTPS API (works where outbound SMTP is blocked)."""
     try:
         r = requests.post(
             "https://api.resend.com/emails",
             headers={"Authorization": f"Bearer {config.RESEND_API_KEY}"},
-            json={"from": config.SMTP_FROM, "to": [to], "subject": subject, "text": body},
+            json={"from": config.SMTP_FROM, "to": [to], "subject": subject, "text": body, **({"html": html} if html else {})},
             timeout=15,
         )
         if r.ok:
@@ -49,11 +51,12 @@ def _send_resend(to: str, subject: str, body: str) -> bool:
     return False
 
 
-def send_with_retry(to: str, subject: str, body: str, attempts: int = 3, wait: float = 5, sleep=time.sleep) -> bool:
+def send_with_retry(to: str, subject: str, body: str, attempts: int = 3, wait: float = 5, sleep=time.sleep,
+                    html: str | None = None) -> bool:
     """send(), tried up to `attempts` times with a growing wait between tries (wait, 2 x wait, ...), for a network that is briefly
     down. False only when every try failed."""
     for i in range(attempts):
-        if send(to, subject, body):
+        if send(to, subject, body, html) if html else send(to, subject, body):
             return True
         if i < attempts - 1:
             sleep(wait * (i + 1))

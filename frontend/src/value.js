@@ -9,9 +9,10 @@
 //      (error 0.14 points a game, against 0.20 for pulling toward the position average, and 0.25 for no prior at
 //      all). Past seasons only keep goals and assists, so every other stat (shots, hits, blocks, plus/minus...) is
 //      pulled toward the position average, as is everything for a player with no record (rookies) and for goalies.
-//   3. Replacement level: the shrunk rate of the best player at that position who would NOT be starting in your
-//      league (the player ranked teams x starting slots + 1), so a center is compared with centers and a goalie
-//      with goalies.
+//   3. Baseline: what a player is measured against, per position, so a center is compared with centers and a goalie with goalies.
+//      It never assumes who is rostered. When the site knows every team's roster (a league set up here with full rosters, see
+//      ownership below) it is the best player at that position who is actually free. Otherwise it is the average regular at the
+//      position, so the value says "better than a typical player" and a position is not made to look scarce by a guess.
 //   4. Value = (shrunk rate - replacement rate) x games the player is expected to play for the rest of the season.
 //      Games left come from the schedule, scaled by how often the player has played so far (a goalie who starts
 //      half his team's games is expected to keep doing that; injuries and healthy scratches are not predicted).
@@ -28,6 +29,9 @@ import { GOALIE_CATS, SKATER_CATS, fantasyPoints } from './fantasy.js'
 // (rare, luck-driven stats like plus/minus and game-winning goals get far more pull than shots and hits; not backtested).
 // goalie: a goalie's combined fantasy rate, not backtested since past goalie game logs aren't stored; a cautious guess.
 export const PRIOR_WEIGHT = { history: 40, noHistory: 10, other: 10, goalie: 12 }
+// The "trust past seasons" setting: games' worth of the player's own record. Less counts this season more (a backtest on past seasons found it
+// up to about 4% less accurate); more counts it less (within 1 to 2% of the default).
+export const PAST_WEIGHTS = { less: 20, default: 40, more: 60 }
 const statPrior = (key) => SKATER_CATEGORIES.find((d) => d.key === key)?.prior ?? PRIOR_WEIGHT.other
 export const GROUPS = ['C', 'L', 'R', 'D', 'G']
 export const DEFAULT_LEAGUE = { teams: 12, slots: { C: 2, L: 2, R: 2, D: 4, G: 2 } }
@@ -48,6 +52,19 @@ export function cleanLeague(raw) {
     format: raw?.format === 'categories' ? 'categories' : 'points',
     categories: cleanCategories(raw?.categories),
   }
+}
+
+/**
+ * The baseline for one position. ranked: its players, best first; regulars: the ones who play regularly. ownership: { taken: Set, mine: Set }
+ * when every team's roster is known (then the best player who is free), or null (then the average regular). key: the field to measure by.
+ */
+export function baseline(ranked, regulars, ownership, key) {
+  if (ownership) {
+    const free = ranked.find((e) => !ownership.taken.has(e.id) && !ownership.mine.has(e.id))
+    if (free) return free[key]
+  }
+  const pool = regulars.length ? regulars : ranked
+  return pool.reduce((t, e) => t + e[key], 0) / pool.length
 }
 
 /** (fantasy points + prior x group mean rate) / (games + prior). */
@@ -73,7 +90,7 @@ export function outlook(team, gp, gamesLeft, gamesPerSeason) {
  * season length minus the player's games. priors: { playerId: { goals, assists } } per-game track records
  * (from /api/fantasy/priors); players without one are pulled toward the position average instead.
  */
-export function playerValues({ skaters, goalies, scoring, league = DEFAULT_LEAGUE, gamesLeft = {}, gamesPerSeason = 84, priors = {} }) {
+export function playerValues({ skaters, goalies, scoring, league = DEFAULT_LEAGUE, gamesLeft = {}, gamesPerSeason = 84, priors = {}, ownership = null, pastWeight = PRIOR_WEIGHT.history }) {
   const cfg = cleanLeague(league)
   const wGoals = Number(scoring.goals) || 0
   const wAssists = Number(scoring.assists) || 0
@@ -112,13 +129,12 @@ export function playerValues({ skaters, goalies, scoring, league = DEFAULT_LEAGU
       if (group === 'G') {
         e.shrunk = shrink(e.fp, e.gp, meanFp, PRIOR_WEIGHT.goalie)
       } else {
-        const ga = e.hasHistory ? shrink(e.ga, e.gp, e.priorGa, PRIOR_WEIGHT.history) : shrink(e.ga, e.gp, meanGa, PRIOR_WEIGHT.noHistory)
+        const ga = e.hasHistory ? shrink(e.ga, e.gp, e.priorGa, pastWeight) : shrink(e.ga, e.gp, meanGa, PRIOR_WEIGHT.noHistory)
         e.shrunk = ga + otherKeys.reduce((t, key) => t + (Number(scoring[key]) || 0) * shrink(e.stats[key], e.gp, meanStat(key), statPrior(key)), 0)
       }
     }
     const ranked = [...list].sort((a, b) => b.shrunk - a.shrunk || a.id - b.id)
-    const starters = cfg.teams * cfg.slots[group]
-    const replacement = ranked[Math.min(starters, ranked.length - 1)].shrunk
+    const replacement = baseline(ranked, regulars, ownership, 'shrunk')
     ranked.forEach((e, i) => {
       const { gamesLeft: left, playShare, expectedGames } = outlook(e.team, e.gp, gamesLeft, gamesPerSeason)
       out.set(e.id, {

@@ -151,6 +151,34 @@ const moreGroups = (user) => [
   { title: 'League & stats', items: [['/history', 'NHL history'], ['/glossary', 'Glossary']] },
 ]
 
+const TAB_ICONS = {
+  home: <path d="M4 11l8-7 8 7M6 10v9h4v-5h4v5h4v-9" />,
+  players: <><circle cx="12" cy="8" r="3.5" /><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" /></>,
+  standings: <path d="M5 20V10M12 20V4M19 20v-7" />,
+  games: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></>,
+  fantasy: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />,
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3.2" />,
+}
+const TABS = [['/', 'Home', 'home'], ['/players', 'Players', 'players'], ['/standings', 'Standings', 'standings'], ['/games', 'Games', 'games'], ['/fantasy', 'Fantasy', 'fantasy']]
+
+/** The phone's bottom tab bar: the five pages people open most, and a More button for the rest. Hidden on wide screens. */
+function TabBar({ open, onMore }) {
+  return (
+    <nav className="tabbar" aria-label="Main">
+      {TABS.map(([to, label, icon]) => (
+        <NavLink key={to} to={to} end={to === '/'} className="tabbar-item">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{TAB_ICONS[icon]}</svg>
+          <span>{label}</span>
+        </NavLink>
+      ))}
+      <button type="button" className={`tabbar-item${open ? ' active' : ''}`} aria-expanded={open} onClick={onMore}>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{TAB_ICONS.more}</svg>
+        <span>More</span>
+      </button>
+    </nav>
+  )
+}
+
 /** The top bar. Wide screens get the full link row; phones get the logo, search and a menu button that opens every page. */
 function TopBar({ user }) {
   const [open, setOpen] = useState(false)
@@ -158,6 +186,7 @@ function TopBar({ user }) {
   useEffect(() => { setOpen(false) }, [pathname])
   const groups = moreGroups(user)
   return (
+    <>
     <header className="topbar" onPointerOver={warmLink} onFocus={warmLink}>
       <nav className="topnav">
         <NavLink to="/" end className="brand" aria-label="Faceoff home">
@@ -182,7 +211,7 @@ function TopBar({ user }) {
       {open && (
         <div className="nav-panel">
           <div className="nav-panel-grid">
-            {MAIN_LINKS.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
+            {MAIN_LINKS.filter(([to]) => !TABS.some(([tab]) => tab === to)).map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
           </div>
           {groups.map((g) => (
             <div key={g.title}>
@@ -198,6 +227,8 @@ function TopBar({ user }) {
         </div>
       )}
     </header>
+    <TabBar open={open} onMore={() => setOpen(!open)} />
+    </>
   )
 }
 

@@ -119,7 +119,7 @@ const TERMS = {
   'Sv%': 'Save percentage', 'xSv%': 'Save percentage the quality of the shots faced predicts', 'Shots faced': 'Shots on goal faced',
   'Goals allowed': 'Goals allowed on shots that have an expected-goals value (empty-net goals left out)', xGA: 'Expected goals against: the goals the quality of the shots faced would normally produce',
   GSAx: 'Goals saved above expected: expected goals against minus goals allowed', Status: 'Hot or cold flag: shown when the gap from expected is 1.5 standard deviations or more',
-  Value: 'Worth over the rest of the season compared with a replacement-level player, under your league settings', 'Per GP': 'Fantasy points per game played',
+  Value: 'Worth over the rest of the season compared with the average regular at the position (or the best free player when your league’s rosters are known), under your league settings', 'Per GP': 'Fantasy points per game played',
   'Fantasy pts': 'Fantasy points so far under your league scoring', 'Games left': 'Games the player’s team has left in the regular season',
   'Projected FP': 'Expected fantasy points over the games left', Net: 'What you get minus what you give',
   'Style match': 'How closely the playing style matches (higher is closer)',

@@ -152,7 +152,7 @@ export default function TradeAnalyzer({ data, values, roster, categories }) {
           { label: 'Value over the rest of the season', cells: [signed(t.give.value), signed(t.get.value), signed(t.net)], best: 2 },
         ],
     verdict,
-    footer: 'Value is over a replacement-level free agent for the rest of the season, under my league settings.',
+    footer: 'Value is over the average regular at the position for the rest of the season, under my league settings.',
   }
   const sizeNote = give.length !== get.length
     ? `You give ${give.length} and get ${get.length}: ${give.length > get.length ? 'the extra open roster spots' : 'the extra players need roster spots, and whoever you drop'} would be filled by a replacement-level pickup, who is worth 0 here, so it is already counted.`

@@ -89,7 +89,7 @@ export default function DraftHelper({ data, values, league, roster }) {
 
   return (
     <section>
-      <h2>Draft helper<Info label="Draft helper">Everyone ranked by value over the best free pickup in your league ({league.teams} teams; {GROUPS.filter((g) => league.slots[g]).map((g) => `${league.slots[g]} ${g}`).join(', ')}),
+      <h2>Draft helper<Info label="Draft helper">Everyone ranked by value over the baseline in your league (the average regular at each position, or the best free player when every roster is known; {league.teams} teams; {GROUPS.filter((g) => league.slots[g]).map((g) => `${league.slots[g]} ${g}`).join(', ')}),
         in {isCats ? 'category z-scores' : 'fantasy points'} over the rest of this season, so a center and a goalie share one scale.
         Tiers group players who are close in value: the drop after a tier is the reason to take one now. Track the draft by hand
         (Mine or Taken on each pick); the board and your needs update. It knows nothing about injuries or what other managers
@@ -145,7 +145,7 @@ export default function DraftHelper({ data, values, league, roster }) {
             <tr>
               <th>#</th><th className="left">Player</th><th>Pos</th><th className="left">Team</th>
               <th title="Players in a tier are close in value">Tier</th>
-              <th title={`Value over the best free pickup at the position, in ${isCats ? 'z-scores' : 'fantasy points'}`}>Value</th>
+              <th title={`Value over the baseline at the position (the average regular, or the best free player when every roster is known), in ${isCats ? 'z-scores' : 'fantasy points'}`}>Value</th>
               <th />
             </tr>
           </thead>

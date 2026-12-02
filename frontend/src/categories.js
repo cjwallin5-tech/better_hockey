@@ -20,7 +20,7 @@
 // not win it by a lot, so punting a category can beat a balanced roster; z-scores favor balance. Use the per-category
 // breakdown to build for your categories.
 import { GOALIE_CATEGORIES, SKATER_CATEGORIES } from './categoryDefs.js'
-import { DEFAULT_LEAGUE, PRIOR_WEIGHT, cleanLeague, groupOf, outlook, shrink, teamOf } from './value.js'
+import { DEFAULT_LEAGUE, PRIOR_WEIGHT, baseline, cleanLeague, groupOf, outlook, shrink, teamOf } from './value.js'
 
 export const SV_PRIOR_SHOTS = 8000   // shots' worth of average goaltending (backtested on past seasons; see matchups.py)
 const CLAMP = [-4, 6]                // keep one freak projection from stretching a category's scale
@@ -48,7 +48,7 @@ export function zScores(values, pool, scaleValues = values) {
  * { id, kind, group, team, gp, hasHistory, gamesLeft, playShare, expectedGames, z: { category: z }, zsum, replacement,
  *   value, groupRank, overallRank }. Same inputs as value.playerValues, with the categories read from `league`.
  */
-export function categoryValues({ skaters, goalies, league = DEFAULT_LEAGUE, gamesLeft = {}, gamesPerSeason = 84, priors = {} }) {
+export function categoryValues({ skaters, goalies, league = DEFAULT_LEAGUE, gamesLeft = {}, gamesPerSeason = 84, priors = {}, ownership = null, pastWeight = PRIOR_WEIGHT.history }) {
   const cfg = cleanLeague(league)
   const out = new Map()
   for (const kind of ['skater', 'goalie']) {
@@ -93,7 +93,7 @@ export function categoryValues({ skaters, goalies, league = DEFAULT_LEAGUE, game
         rate = blend(stat(row, d.key), e.gp, avg(d.key), d.prior)
       } else if (SCORING_STATS.includes(d.key)) {
         const record = e.record ? (d.key === 'goals' ? e.record.goals : d.key === 'assists' ? e.record.assists : e.record.goals + e.record.assists) : null
-        rate = record == null ? blend(stat(row, d.key), e.gp, avg(d.key), PRIOR_WEIGHT.noHistory) : blend(stat(row, d.key), e.gp, record, PRIOR_WEIGHT.history)
+        rate = record == null ? blend(stat(row, d.key), e.gp, avg(d.key), PRIOR_WEIGHT.noHistory) : blend(stat(row, d.key), e.gp, record, pastWeight)
       } else {
         rate = blend(stat(row, d.key), e.gp, avg(d.key), d.prior)
       }
@@ -116,7 +116,7 @@ export function categoryValues({ skaters, goalies, league = DEFAULT_LEAGUE, game
     for (const group of groups) {
       const list = entries.filter((e) => e.group === group).sort((a, b) => b.zsum - a.zsum || a.id - b.id)
       if (list.length === 0) continue
-      const replacement = list[Math.min(cfg.teams * cfg.slots[group], list.length - 1)].zsum
+      const replacement = baseline(list, list.filter((e) => e.gp >= Math.max(1, maxGp / 3)), ownership, 'zsum')
       list.forEach((e, i) => {
         out.set(e.id, {
           id: e.id, kind, group, team: e.team, gp: e.gp, hasHistory: Boolean(e.record) || kind === 'goalie',

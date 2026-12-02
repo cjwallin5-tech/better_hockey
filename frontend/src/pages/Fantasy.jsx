@@ -11,7 +11,9 @@ import MockDraft from '../components/MockDraft.jsx'
 import PlayoffPlanner from '../components/PlayoffPlanner.jsx'
 import { useAuth } from '../auth.js'
 import PageShell from '../components/PageShell.jsx'
-import { refresh as refreshLeagues, setActive as setActiveLeague, startLeagueRoster, takenByOthers, useLeagues } from '../leagues.js'
+import { useTakenMarks, withMarks } from '../takenMarks.js'
+import { syncPrefs, usePrefs } from '../prefs.js'
+import { refresh as refreshLeagues, setActive as setActiveLeague, startLeagueRoster, fullOwnership, takenByOthers, useLeagues } from '../leagues.js'
 import { useRoster } from '../roster.js'
 import { markOwners } from '../searchOwners.js'
 import RosterTools from '../components/RosterTools.jsx'
@@ -21,7 +23,7 @@ import { GOALIE_CATS, SCORING_PRESETS, SKATER_CATS } from '../fantasy.js'
 import { useLeague, useScoring } from '../settings.js'
 import PlayerValues from '../components/PlayerValues.jsx'
 import FantasyStart from '../components/FantasyStart.jsx'
-import FantasyOverview from '../components/FantasyOverview.jsx'
+import MyWeek from '../components/MyWeek.jsx'
 import FantasySummary from '../components/FantasySummary.jsx'
 import RosterTables from '../components/RosterTables.jsx'
 import { useRosterForm, useRosterWeek } from '../fantasyData.js'
@@ -29,7 +31,7 @@ import TradeAnalyzer from '../components/TradeAnalyzer.jsx'
 import TradePartners from '../components/TradePartners.jsx'
 import TradeIdeas from '../components/TradeIdeas.jsx'
 import StreamingGoalies from '../components/StreamingGoalies.jsx'
-import { GROUPS, cleanLeague, playerValues } from '../value.js'
+import { GROUPS, PAST_WEIGHTS, cleanLeague, playerValues } from '../value.js'
 import { categoryValues } from '../categories.js'
 import { CATEGORY_PRESETS, GOALIE_CATEGORIES, SKATER_CATEGORIES } from '../categoryDefs.js'
 import { Skeleton } from '../components/Skeleton.jsx'
@@ -90,6 +92,29 @@ function NumberField({ value, min, max, onChange }) {
   )
 }
 
+const PAST_LABELS = { less: 'Less: this season counts more', default: 'Default', more: 'More: proven players count more' }
+
+/** How much a player's last two seasons count against this season so far, for every value on this page. Saved to your account. */
+function PastSeasons() {
+  const { past, setPast } = usePrefs()
+  return (
+    <details className="scoring" open>
+      <summary>Trust past seasons</summary>
+      <Note label="How past seasons count">
+        Early in a season a player's rate is pulled toward his own record from the last two seasons, worth {PAST_WEIGHTS.default} games by default. Less ({PAST_WEIGHTS.less} games)
+        lets this season's production count for more, which helps players who are improving and hurts proven veterans: 25 games in, this season is about 56% of a player's
+        rate instead of 38%. In a backtest on past seasons that was up to about 4% less accurate (under 2% for players over 30), so you trade some accuracy for it. More ({PAST_WEIGHTS.more} games) leans harder on
+        track records and was within about 1 to 2% of the default. This changes every value, ranking and suggestion on the Fantasy page. Saved to your account.
+      </Note>
+      <div className="tabs" role="group" aria-label="Trust past seasons">
+        {Object.keys(PAST_WEIGHTS).map((k) => (
+          <button key={k} className={past === k ? 'on' : ''} onClick={() => setPast(k)}>{PAST_LABELS[k]}</button>
+        ))}
+      </div>
+    </details>
+  )
+}
+
 function LeagueSettings({ league, setLeague }) {
   const cfg = cleanLeague(league)
   const set = (patch) => setLeague({ ...cfg, ...patch })
@@ -111,8 +136,8 @@ function LeagueSettings({ league, setLeague }) {
     <details className="scoring" open>
       <summary>League format and size</summary>
       <Note label="How values are worked out">
-        Used for player values and the trade analyzer. Replacement level is the best player at a position who wouldn't be
-        starting in your league (teams × starting slots). Saved to your account.
+        Used for player values and the trade analyzer. Values are measured against the average regular at each position, or against the best free player once every team in your
+        league has a roster entered. Saved to your account.
       </Note>
       <div className="tabs" role="group" aria-label="League format">
         <button className={cfg.format === 'points' ? 'on' : ''} onClick={() => set({ format: 'points' })}>Points league</button>
@@ -194,8 +219,18 @@ function FantasyPage({ embedded = false }) {
   const [params, setParams] = useSearchParams()
   const { user, sync } = useAuth()
   const leagues = useLeagues()
-  const leagueTaken = useMemo(() => takenByOthers(leagues.active), [leagues.active])
-  useEffect(() => { if (user) refreshLeagues() }, [user])   // other members' rosters change, so reload them when you come here
+  const leagueOwned = useMemo(() => takenByOthers(leagues.active), [leagues.active])
+  const { marks, mark, unmark } = useTakenMarks(leagues.active?.id)
+  const leagueTaken = useMemo(() => withMarks(leagueOwned, marks), [leagueOwned, marks])   // other teams' players plus ones you marked
+  useEffect(() => { if (user) refreshLeagues() }, [user])
+  useEffect(() => {
+    if (!user) return undefined
+    syncPrefs()                                   // your preferences and Taken marks come from your account
+    const again = () => document.visibilityState === 'visible' && syncPrefs()   // and again when you come back to this tab
+    document.addEventListener('visibilitychange', again)
+    return () => document.removeEventListener('visibilitychange', again)
+  }, [user])
+  const { past } = usePrefs()   // other members' rosters change, so reload them when you come here
   const { scoring, setScoring, source: settingsSource, leagueName: settingsLeague } = useScoring()
   const { league, setLeague } = useLeague()
   const [extras, setExtras] = useState(null) // games left per team and each skater's record, for player values
@@ -229,12 +264,13 @@ function FantasyPage({ embedded = false }) {
 
   // Value over replacement for every player, under your scoring and league (see value.js)
   const leagueCfg = useMemo(() => cleanLeague(league), [league])
+  const ownership = useMemo(() => fullOwnership(leagues.active, leagueCfg.slots), [leagues.active, leagueCfg])   // null unless every team's roster is known
   const isCats = leagueCfg.format === 'categories'
   const values = useMemo(() => {
     if (!data || !extras) return null
-    const args = { skaters: data.skaters, goalies: data.goalies, league, ...extras }
+    const args = { skaters: data.skaters, goalies: data.goalies, league, ownership, pastWeight: PAST_WEIGHTS[past], ...extras }
     return isCats ? categoryValues(args) : playerValues({ ...args, scoring })
-  }, [data, extras, scoring, league, isCats])
+  }, [data, extras, scoring, league, isCats, ownership, past])
 
   const taken = useMemo(() => new Set(list.players.map((p) => p.id)), [list])
   const matches = useMemo(() => {
@@ -242,8 +278,8 @@ function FantasyPage({ embedded = false }) {
     if (!q || !data) return []
     const pool = kind === 'goalie' ? data.goalies : data.skaters
     // players held by a league-mate are still offered (their roster may be out of date, or you may be after a trade) but come last, labelled
-    return markOwners(pool.filter((r) => r.name.toLowerCase().includes(q) && !taken.has(r.player_id)), leagueTaken).slice(0, 8)
-  }, [query, kind, data, taken, leagueTaken])
+    return markOwners(pool.filter((r) => r.name.toLowerCase().includes(q) && !taken.has(r.player_id)), leagueOwned).slice(0, 8)
+  }, [query, kind, data, taken, leagueOwned])
 
   const loadRoster = ({ players, scoring: sc }) => {
     replacePlayers(players)
@@ -326,11 +362,11 @@ function FantasyPage({ embedded = false }) {
         tabs={[
           {
             id: 'overview',
-            group: 'Team',
-            label: 'Overview',
+            group: 'Week',
+            label: 'My week',
             content: list.players.length === 0
               ? <FantasyStart values={values} info={playerInfo} onAdd={(id) => { const i = playerInfo.get(id); togglePlayer({ id, kind: i.kind, name: i.name }) }} />
-              : <FantasyOverview players={list.players} data={data} values={values} league={leagueCfg} taken={leagueTaken} info={playerInfo} week={week} luck={luck} goTab={goTab} />,
+              : <MyWeek players={list.players} data={data} priors={extras?.priors} values={values} scoring={scoring} league={leagueCfg} taken={leagueTaken} leagueKnown={Boolean(leagues.active)} marks={marks} onMark={mark} onUnmark={unmark} info={playerInfo} week={week} luck={luck} goTab={goTab} leagueTeams={(leagues.active?.teams ?? []).filter((t) => !t.mine)} leagueName={leagues.active?.name} />,
           },
           {
             id: 'roster',
@@ -352,13 +388,13 @@ function FantasyPage({ embedded = false }) {
           },
           {
             id: 'week',
-            group: 'Team',
-            label: 'This week',
+            group: 'Week',
+            label: 'Schedule',
             content: list.players.length > 0 ? <><GoalieStarts players={list.players} /><FantasyWeek players={list.players} /></> : <NeedRoster what="see their games this week" />,
           },
           {
             id: 'lineup',
-            group: 'Team',
+            group: 'Week',
             label: 'Lineup optimizer',
             content: values ? <LineupOptimizer players={list.players} values={values} scoring={scoring} league={leagueCfg} /> : <Skeleton />,
           },
@@ -370,7 +406,7 @@ function FantasyPage({ embedded = false }) {
           },
           {
             id: 'versus',
-            group: 'Team',
+            group: 'Week',
             label: 'Matchup projector',
             content: values && data ? <MatchupProjector data={data} players={list.players} values={values} scoring={scoring} league={leagueCfg} leagueTeams={(leagues.active?.teams ?? []).filter((t) => !t.mine)} leagueName={leagues.active?.name} /> : <Skeleton />,
           },
@@ -396,7 +432,7 @@ function FantasyPage({ embedded = false }) {
                   <button role="tab" aria-selected={kind === 'skater'} className={kind === 'skater' ? 'on' : ''} onClick={() => setKind('skater')}>Skaters</button>
                   <button role="tab" aria-selected={kind === 'goalie'} className={kind === 'goalie' ? 'on' : ''} onClick={() => setKind('goalie')}>Goalies</button>
                 </div>
-                <WaiverWire data={data} kind={kind} values={values} rosterIds={taken} league={leagueCfg} taken={leagueTaken} leagueName={leagues.active?.name} onAdd={addValued} />
+                <WaiverWire data={data} kind={kind} values={values} rosterIds={taken} league={leagueCfg} taken={leagueTaken} leagueKnown={Boolean(leagues.active)} marks={marks} onMark={mark} onUnmark={unmark} leagueName={leagues.active?.name} onAdd={addValued} />
               </>
             ) : <Skeleton />,
           },
@@ -439,6 +475,7 @@ function FantasyPage({ embedded = false }) {
                 <SettingsNote source={settingsSource} leagueName={settingsLeague} />
                 {isCats ? <p className="notice">Your league counts categories, so points-per-stat scoring doesn't apply. Switch to a points league below to use it.</p> : <ScoringSettings scoring={scoring} setScoring={setScoring} />}
                 <LeagueSettings league={league} setLeague={setLeague} />
+                <PastSeasons />
                 <RosterTools only="buttons" players={list.players} scoring={scoring} onLoad={loadRoster} />
               </>
             ),

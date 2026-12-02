@@ -5,27 +5,9 @@ import { matchNames, teamWeek, winChance } from '../h2h.js'
 import { Skeleton } from './Skeleton.jsx'
 import Info from './Info.jsx'
 import { dayName } from '../format.js'
+import { readOpponent, saveOpponent } from '../opponent.js'
 
-const KEY = 'nhl-stats.fantasy-opponent'
 const ok = (r) => (r.ok ? r.json() : null)
-
-function readOpponent() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    const players = (Array.isArray(raw?.players) ? raw.players : []).filter((p) => p && Number.isInteger(p.id) && (p.kind === 'skater' || p.kind === 'goalie') && typeof p.name === 'string')
-    return { name: typeof raw?.name === 'string' ? raw.name : '', players }
-  } catch {
-    return { name: '', players: [] }
-  }
-}
-
-function saveOpponent(next) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next))
-  } catch {
-    // storage unavailable: the opponent simply won't be remembered
-  }
-}
 
 /** Who contributes most to a team's week, as "Name 12.3" items. */
 const Contributors = ({ starters }) => (

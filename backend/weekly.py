@@ -27,6 +27,8 @@ SKATER_STATS = ("plus_minus", "pim", "pp_points", "sh_points", "game_winning_goa
 # Games' worth of average play blended into a rate (value.js PRIOR_WEIGHT and categoryDefs.js): goals and assists toward the
 # player's own record, or the position average without one; each other stat toward the average by how noisy it is.
 PRIOR_HISTORY, PRIOR_NO_HISTORY, PRIOR_OTHER = 40, 10, 10
+# The account's "Trust past seasons" choice (value.js PAST_WEIGHTS): games of the player's own record counted in the blend.
+PAST_WEIGHTS = {"less": 20, "default": PRIOR_HISTORY, "more": 60}
 STAT_PRIOR = {"plus_minus": 30, "pim": 20, "pp_points": 25, "sh_points": 60, "game_winning_goals": 100, "shots": 8, "hits": 8,
               "blocked_shots": 8, "takeaways": 12, "giveaways": 12}
 HEAVY_GAMES = 4        # games in the week at or above which a player's week is heavy
@@ -40,7 +42,7 @@ def shrink(total, games, mean, prior):
     return (total + prior * mean) / (games + prior)
 
 
-def skater_rates(rows, scoring, priors):
+def skater_rates(rows, scoring, priors, past_weight=PRIOR_HISTORY):
     """{player_id: (group, shrunk fantasy points per game)} for every skater row with a game played.
 
     rows: skater_season rows (position, games_played, goals, assists, and the other stats). priors: {player_id: {goals, assists}}
@@ -67,7 +69,7 @@ def skater_rates(rows, scoring, priors):
         mean_ga = sum(p["ga"] for p in regulars) / games if games else 0.0
         mean_stat = {k: (sum(p["stats"][k] for p in regulars) / games if games else 0.0) for k in other}
         for p in players:
-            ga = (shrink(p["ga"], p["gp"], p["prior_ga"], PRIOR_HISTORY) if p["prior_ga"] is not None
+            ga = (shrink(p["ga"], p["gp"], p["prior_ga"], past_weight) if p["prior_ga"] is not None
                   else shrink(p["ga"], p["gp"], mean_ga, PRIOR_NO_HISTORY))
             out[p["id"]] = (group, ga + sum(w(k) * shrink(p["stats"][k], p["gp"], mean_stat[k], STAT_PRIOR.get(k, PRIOR_OTHER))
                                             for k in other))
@@ -236,8 +238,8 @@ def week_dates(today):
     return [start + timedelta(days=i) for i in range(7)]
 
 
-def section(roster, scoring, league, shared):
-    """The week-ahead text for one account's roster, scoring and league shape. shared is load_shared()'s result."""
+def section(roster, scoring, league, shared, past="default"):
+    """The week-ahead text for one account's roster, scoring and league shape. shared is load_shared()'s result; past is the account's past-seasons choice."""
     rows, priors, goalie_plan, today = shared
     scoring = {k: v for k, v in (scoring or {}).items() if v} or DEFAULT_SCORING
     slots = {g: (league.get("slots") or {}).get(g, DEFAULT_SLOTS[g]) for g in GROUPS}
@@ -246,7 +248,7 @@ def section(roster, scoring, league, shared):
     dates = set(days)
     ids = [p["id"] for p in roster]
     week = fantasy_routes.fantasy_week(ids=",".join(map(str, ids)), days=8)["players"] if ids else {}
-    entries = build_entries(roster, week, goalie_plan, skater_rates(rows, scoring, priors), scoring, dates)
+    entries = build_entries(roster, week, goalie_plan, skater_rates(rows, scoring, priors, PAST_WEIGHTS.get(past, PRIOR_HISTORY)), scoring, dates)
     plan = optimize(entries, slots)
     heavy, light = week_load(entries)
     picks = streaming_picks(goalie_plan, set(ids), scoring, dates)

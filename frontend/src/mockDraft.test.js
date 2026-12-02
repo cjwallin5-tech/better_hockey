@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { botPick, myPickReview, pickRng, rng, simulate, teamTotals, valueSpread } from './mockDraft.js'
+import { availability, botPick, coach, gradeOf, myPickReview, pickRng, picksUntilMine, reviewDraft, rng, simulate, teamTotals, valueSpread } from './mockDraft.js'
 import { slotAt } from './draft.js'
 
 const SLOTS = { C: 1, L: 1, R: 1, D: 1, G: 1 }
@@ -122,4 +122,74 @@ test('the spread runs from the best player to about the last starter in the leag
   const board = makeBoard()
   assert.equal(valueSpread(board, LEAGUE), board[0].value - board[19].value)
   assert.equal(valueSpread([], LEAGUE), 0)
+})
+
+test('picksUntilMine counts the other teams picks before your next one, in a snake', () => {
+  assert.equal(picksUntilMine(2, 2, 4, true, 20), 4)   // slot 2 picks 2, then 7 (round 2 runs 4,3,2,1): picks 3 to 6 are others'
+  assert.equal(picksUntilMine(4, 4, 4, true, 20), 0)   // slot 4 picks 4 and 5 back to back
+  assert.equal(picksUntilMine(20, 1, 4, true, 20), null)
+})
+
+test('availability says whether a player lasts to your next pick', () => {
+  assert.equal(availability(1, 8), 'gone')
+  assert.equal(availability(9, 8), 'toss-up')
+  assert.equal(availability(30, 8), 'likely')
+  assert.equal(availability(1, 0), 'likely')
+  assert.equal(availability(1, null), '')
+})
+
+test('coach prefers the player whose position drops off a cliff if you wait', () => {
+  const rows = [
+    { id: 1, group: 'C', value: 50, tier: 1, name: 'C1' },
+    { id: 2, group: 'D', value: 48, tier: 1, name: 'D1' },
+    { id: 3, group: 'C', value: 47, tier: 1, name: 'C2' },
+    { id: 4, group: 'C', value: 46, tier: 1, name: 'C3' },
+    { id: 6, group: 'C', value: 45, tier: 1, name: 'C4' },
+    { id: 7, group: 'C', value: 44, tier: 1, name: 'C5' },
+    { id: 5, group: 'D', value: 10, tier: 2, name: 'D2' },
+  ]
+  const open = { C: 1, L: 0, R: 0, D: 1, G: 0 }
+  const r = coach({ available: rows, open, gap: 3 })
+  assert.equal(r.pick.name, 'D1')                      // C has C3 waiting, D falls from 48 to 10
+  assert.ok(r.reasons.some((t) => t.includes('Waiting costs you')))
+  assert.ok(r.reasons.some((t) => t.includes('open D')))
+  assert.equal(coach({ available: [], open, gap: 1 }), null)
+})
+
+test('a full position counts half when recommending', () => {
+  const rows = [
+    { id: 1, group: 'C', value: 50, tier: 1, name: 'C1' },
+    { id: 4, group: 'C', value: 49, tier: 1, name: 'C2' },
+    { id: 5, group: 'C', value: 48, tier: 1, name: 'C3' },
+    { id: 2, group: 'D', value: 40, tier: 1, name: 'D1' },
+    { id: 3, group: 'D', value: 5, tier: 2, name: 'D2' },
+  ]
+  assert.equal(coach({ available: rows, open: { C: 0, L: 0, R: 0, D: 1, G: 0 }, gap: 1 }).pick.name, 'D1')
+})
+
+test('gradeOf walks down with the z-score', () => {
+  assert.equal(gradeOf(2), 'A+')
+  assert.equal(gradeOf(0), 'C+')
+  assert.equal(gradeOf(-5), 'F')
+})
+
+test('reviewDraft grades the lineup against the other teams and flags steals and reaches', () => {
+  const board = makeBoard()
+  const byId = new Map(board.map((r) => [r.id, r]))
+  const config = cfg({ slot: 1, rounds: 5 })
+  let sim = simulate({ board, config })
+  const picks = []
+  while (!sim.done) {
+    picks.push(sim.available[0].id)
+    sim = simulate({ board, config, userPicks: picks })
+  }
+  const rev = reviewDraft({ picks: sim.picks, rosters: sim.rosters, slots: SLOTS, slot: 1, teams: 4, byId })
+  assert.ok(rev.rank >= 1 && rev.rank <= 4)
+  assert.ok(Number.isFinite(rev.z))
+  assert.match(rev.grade, /^[ABCDF]/)
+  assert.equal(rev.picks.length, 5)
+  assert.ok(rev.positions.every((p) => p.rank >= 1 && p.rank <= 4))
+  assert.ok(rev.picks.every((p) => p.better == null))   // always took the best on the board
+  const worstPick = simulate({ board, config, userPicks: [board[board.length - 1].id] }).picks.find((p) => p.slot === 1)
+  assert.ok(worstPick.bestId != null)
 })

@@ -26,6 +26,14 @@ class Rates(unittest.TestCase):
         none = wk.skater_rates(row, {"goals": 1, "assists": 1}, {})[1][1]
         self.assertGreater(high, none)
 
+    def test_the_past_seasons_choice_sets_how_hard_the_record_pulls(self):
+        row = [skater_row(1, goals=0, assists=0)]
+        record, sc = {1: {"goals": 0.5, "assists": 0.5}}, {"goals": 1, "assists": 1}
+        less, default, more = (wk.skater_rates(row, sc, record, wk.PAST_WEIGHTS[k])[1][1] for k in ("less", "default", "more"))
+        self.assertLess(less, default)
+        self.assertLess(default, more)
+        self.assertEqual(default, wk.skater_rates(row, sc, record)[1][1])
+
     def test_unknown_positions_count_as_centers_and_players_without_games_are_left_out(self):
         rates = wk.skater_rates([skater_row(1, pos="F"), skater_row(2, gp=0)], {"goals": 1}, {})
         self.assertEqual(rates[1][0], "C")

@@ -43,16 +43,24 @@ test('a category that is mostly luck gets small z-scores next to a steady one', 
   assert.ok(peak('shutouts') < 0.5 * peak('saves'), `shutouts ${peak('shutouts')} vs saves ${peak('saves')}`)
 })
 
-test('a goals league ranks by projected goals; the first non-starter is worth zero', () => {
-  // 2 teams x 1 center slot: the third-best center is replacement level
+test('a goals league ranks by projected goals; the average regular is worth zero', () => {
   const skaters = [sk(1, 10, 10), sk(2, 8, 10), sk(3, 6, 10), sk(4, 4, 10), sk(5, 2, 10), sk(6, 0, 10)]
   const v = categoryValues({ skaters, goalies: [], league: league(2, { C: 1 }, ['goals']) })
   assert.deepEqual([1, 2, 3, 4, 5, 6].map((id) => v.get(id).groupRank), [1, 2, 3, 4, 5, 6])
-  near(v.get(3).value, 0)
+  near([1, 2, 3, 4, 5, 6].reduce((t, id) => t + v.get(id).value, 0), 0)
   assert.ok(v.get(1).value > v.get(2).value && v.get(2).value > 0)
   assert.ok(v.get(5).value < 0)
   assert.equal(v.get(1).overallRank, 1)
   near(v.get(1).zsum, v.get(1).z.goals)
+})
+
+test('with every roster known the baseline is the best free player', () => {
+  const skaters = [sk(1, 10, 10), sk(2, 8, 10), sk(3, 6, 10), sk(4, 4, 10)]
+  const ownership = { taken: new Set([1, 2]), mine: new Set() }
+  const v = categoryValues({ skaters, goalies: [], league: league(2, { C: 1 }, ['goals']), ownership })
+  near(v.get(3).value, 0)
+  assert.ok(v.get(1).value > v.get(2).value && v.get(2).value > 0)
+  assert.ok(v.get(4).value < 0)
 })
 
 test('a lower-is-better category flips the sign', () => {
@@ -120,12 +128,11 @@ test('skaters with a track record are pulled toward it for goals, others toward 
   assert.equal(without.get(1).hasHistory, false)
 })
 
-test('positions are compared with their own position for replacement level', () => {
+test('positions are compared with their own position for the baseline', () => {
   const skaters = [sk(1, 10, 10), sk(2, 5, 10), sk(3, 3, 10, { position: 'D' }), sk(4, 1, 10, { position: 'D' })]
   const v = categoryValues({ skaters, goalies: [], league: league(1, { C: 1, D: 1 }, ['goals']) })
-  near(v.get(2).value, 0)                                        // the second center is replacement for centers
-  near(v.get(4).value, 0)
-  assert.ok(v.get(3).value > 0, 'the best defenseman has value despite scoring less than a center')
+  assert.ok(v.get(1).value > 0 && v.get(2).value < 0)           // measured against the average center
+  assert.ok(v.get(3).value > 0 && v.get(4).value < 0, 'the best defenseman has value despite scoring less than a center')
 })
 
 test('league settings: format and categories are validated', () => {

@@ -165,7 +165,7 @@ export default function Standings() {
           {view.id !== 'league' && <div className="eyebrow">{name}</div>}
           {rows.length === 0 && <p className="status">No teams yet.</p>}
           <div className="table-wrap fit">
-            <table className={`standings-table${more ? ' more' : ''}`}>
+            <table className={`standings-table${more ? ' more' : ''}${stat ? ' has-stat' : ''}`}>
               <colgroup>
                 <col className="col-team" />
                 {stat && <col className="col-watched" />}
