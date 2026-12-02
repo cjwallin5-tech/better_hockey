@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { usePaging } from '../paging.js'
+import Pager from './Pager.jsx'
 import { Link } from 'react-router-dom'
 import { RoleBadge } from './Roles.jsx'
 import { SORTS, luckById, scheduleByTeam, waiverRows } from '../waiver.js'
@@ -13,7 +15,7 @@ const POSITIONS = {
   skater: [['all', 'All skaters'], ['F', 'Forwards'], ['C', 'Centers'], ['L', 'Left wings'], ['R', 'Right wings'], ['D', 'Defensemen']],
   goalie: [['all', 'All goalies']],
 }
-const LIMIT = 40
+const PAGE = 40
 const ok = (r) => (r.ok ? r.json() : null)
 
 /** Roles, luck and the week's schedule for the waiver wire. Each source fails on its own: the table still works without it. */
@@ -63,7 +65,6 @@ export default function WaiverWire({ data, kind, values, rosterIds, league, take
   const [likelyAvailable, setLikelyAvailable] = useState(false)   // a guess, so off unless asked for
   const [hideTaken, setHideTaken] = useState(true)
   const [hideHurt, setHideHurt] = useState(true)
-  const [showAll, setShowAll] = useState(false)
   const signals = useSignals(kind)
   const absences = useAbsences()
   const goalie = kind === 'goalie'
@@ -78,7 +79,7 @@ export default function WaiverWire({ data, kind, values, rosterIds, league, take
 
   const sorts = SORTS.filter((s) => !(goalie && (s.id === 'role')))
   const activeSort = sorts.find((s) => s.id === sort) ?? sorts[0]
-  const shown = rows ? (showAll ? rows : rows.slice(0, LIMIT)) : []
+  const paged = usePaging(rows ?? [], { resetKey: [kind, sort, position, search, likelyAvailable, hideTaken, hideHurt], param: null, size: PAGE })
 
   return (
     <section>
@@ -86,7 +87,7 @@ export default function WaiverWire({ data, kind, values, rosterIds, league, take
         {' '}{activeSort.hint}.</Info></h2>
       <div className="tabs" role="tablist" aria-label="Sort the waiver wire">
         {sorts.map((s) => (
-          <button key={s.id} role="tab" aria-selected={s.id === sort} className={s.id === sort ? 'on' : ''} title={s.hint} onClick={() => { setSort(s.id); setShowAll(false) }}>{s.label}</button>
+          <button key={s.id} role="tab" aria-selected={s.id === sort} className={s.id === sort ? 'on' : ''} title={s.hint} onClick={() => setSort(s.id)}>{s.label}</button>
         ))}
       </div>
       <div className="h2h-picks">
@@ -149,7 +150,7 @@ export default function WaiverWire({ data, kind, values, rosterIds, league, take
               </tr>
             </thead>
             <tbody>
-              {shown.map((r) => (
+              {paged.rows.map((r) => (
                 <tr key={r.id}>
                   <td className="left">
                     <Link to={`/${goalie ? 'goalie' : 'player'}/${r.id}`}>{r.name}</Link>
@@ -178,9 +179,7 @@ export default function WaiverWire({ data, kind, values, rosterIds, league, take
           </table>
         </div>
       )}
-      {rows && rows.length > LIMIT && (
-        <p><button className="link-button" onClick={() => setShowAll((v) => !v)}>{showAll ? `Show the top ${LIMIT}` : `Show all ${rows.length}`}</button></p>
-      )}
+      <Pager page={paged.page} lastPage={paged.lastPage} setPage={paged.setPage} />
     </section>
   )
 }

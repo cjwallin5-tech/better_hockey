@@ -9,6 +9,8 @@ import NhleFactors from '../components/NhleFactors.jsx'
 import { nhleText, nhleTitle } from '../nhle.js'
 import Note from '../components/Note.jsx'
 import PageIntro from '../components/PageIntro.jsx'
+import { usePaging } from '../paging.js'
+import Pager from '../components/Pager.jsx'
 
 function useApi(url) {
   const [state, setState] = useState({ url: null, data: null, error: null })
@@ -40,6 +42,7 @@ function TeamProspects() {
   }, [])
   const url = `/api/prospects?team=${team}&position=${position}&league=${encodeURIComponent(league)}&sort=${sort}&q=${encodeURIComponent(q)}&limit=200`
   const { data, error } = useApi(url)
+  const paged = usePaging(data?.rows ?? [], { resetKey: [team, position, league, sort, q] })
 
   return (
     <>
@@ -86,7 +89,7 @@ function TeamProspects() {
               </tr>
             </thead>
             <tbody>
-              {data.rows.map((p) => (
+              {paged.rows.map((p) => (
                 <tr key={p.player_id}>
                   <td className="left"><ProspectName p={p} /></td>
                   <td className="left">{p.position}</td><td>{p.age ?? '–'}</td>
@@ -101,6 +104,7 @@ function TeamProspects() {
           </table>
         </div>
       )}
+      <Pager page={paged.page} lastPage={paged.lastPage} setPage={paged.setPage} />
       <Note label="What counts as a prospect">
         {data ? `${data.total} prospects. ` : ''}Prospects are the players on NHL teams' prospect lists, so someone who has made the NHL
         drops off. Leagues are not comparable: a point a game in the OHL is a different thing from a point a game in the AHL or
@@ -120,6 +124,7 @@ function DraftClass() {
     const needle = q.trim().toLowerCase()
     return (data?.rows ?? []).filter((r) => !needle || r.name.toLowerCase().includes(needle) || (r.club ?? '').toLowerCase().includes(needle))
   }, [data, q])
+  const paged = usePaging(rows, { resetKey: [category, q], param: null })
 
   return (
     <>
@@ -155,8 +160,8 @@ function DraftClass() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r, i) => (
-                <tr key={`${r.name}-${i}`}>
+              {paged.rows.map((r, i) => (
+                <tr key={`${r.name}-${paged.offset + i}`}>
                   <td className="accent">{r.rank ?? '–'}</td>
                   <td className="left"><CountryFlag code={r.birth_country} /> {r.prospect_id ? <Link to={`/prospect/${r.prospect_id}`}>{r.name}</Link> : r.name}</td>
                   {data.already_drafted && <td className="left">{r.draft ? draftText(r.draft) : '–'}</td>}
@@ -170,6 +175,7 @@ function DraftClass() {
           </table>
         </div>
       )}
+      <Pager page={paged.page} lastPage={paged.lastPage} setPage={paged.setPage} />
       <Note label="About the rankings">
         {data ? `${data.draft_year} NHL Draft, ` : ''}NHL Central Scouting's rankings, separate for North American and international
         players. They list each player's last amateur club and league but no player ids, so we match names against the draft's own pick list

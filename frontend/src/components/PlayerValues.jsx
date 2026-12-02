@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { usePaging } from '../paging.js'
+import Pager from './Pager.jsx'
 import { Link } from 'react-router-dom'
 import { GOALIE_CATEGORIES, SKATER_CATEGORIES } from '../categoryDefs.js'
 import { GROUPS } from '../value.js'
@@ -25,9 +27,9 @@ export default function PlayerValues({ data, values, rosterIds, onAdd, categorie
     return [...values.values()]
       .filter((v) => info.has(v.id) && (!group || v.group === group) && (!q || info.get(v.id).name.toLowerCase().includes(q)))
       .sort((a, b) => a.overallRank - b.overallRank)
-      .slice(0, 60)
       .map((v) => ({ v, r: info.get(v.id) }))
   }, [data, values, group, query])
+  const paged = usePaging(rows, { resetKey: [group, query], param: null })
   const allZero = useMemo(() => [...values.values()].every((v) => v.value === 0), [values])
   // in a category league, one column per category when a single kind of player is showing, otherwise a summary of strengths
   const cols = !categories ? null : group === 'G' ? chosen(GOALIE_CATEGORIES, categories.goalie) : group ? chosen(SKATER_CATEGORIES, categories.skater) : null
@@ -76,7 +78,7 @@ export default function PlayerValues({ data, values, rosterIds, onAdd, categorie
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ v, r }) => (
+            {paged.rows.map(({ v, r }) => (
               <tr key={v.id}>
                 <td>{v.overallRank}</td>
                 <td className="left">
@@ -94,6 +96,7 @@ export default function PlayerValues({ data, values, rosterIds, onAdd, categorie
           </tbody>
         </table>
       </div>
+      <Pager page={paged.page} lastPage={paged.lastPage} setPage={paged.setPage} />
       {rows.length === 0 && <p className="status">No players match.</p>}
     </section>
   )

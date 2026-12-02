@@ -5,6 +5,8 @@ import { useUrlSync } from '../urlState.js'
 import { describe } from '../glossary.js'
 import { Skeleton } from '../components/Skeleton.jsx'
 import Note from '../components/Note.jsx'
+import { usePaging } from '../paging.js'
+import Pager from '../components/Pager.jsx'
 
 function useApi(url) {
   const [state, setState] = useState({ url: null, data: null, error: null })
@@ -32,6 +34,7 @@ export default function Roles() {
 
   const { data, error } = useApi(`/api/roles/changes?dir=${dir}&window=${window_}&kind=${kind}&position=${position}&limit=60`)
   const th = data?.thresholds
+  const paged = usePaging(data?.rows ?? [], { resetKey: [dir, window_, kind, position] })
 
   return (
     <main>
@@ -83,9 +86,9 @@ export default function Roles() {
               </tr>
             </thead>
             <tbody>
-              {data.rows.map((r, i) => (
+              {paged.rows.map((r, i) => (
                 <tr key={r.player_id}>
-                  <td>{i + 1}</td>
+                  <td>{paged.offset + i + 1}</td>
                   <td className="left"><Link to={`/player/${r.player_id}`}>{r.name}</Link></td>
                   <td className="left">{r.team}</td><td className="left">{r.position}</td><td>{r.games_played}</td>
                   <td className="left">{unitName(r.unit_base)} → <strong>{unitName(r.unit)}</strong></td>
@@ -103,6 +106,7 @@ export default function Roles() {
           </table>
         </div>
       )}
+      <Pager page={paged.page} lastPage={paged.lastPage} setPage={paged.setPage} />
     </main>
   )
 }

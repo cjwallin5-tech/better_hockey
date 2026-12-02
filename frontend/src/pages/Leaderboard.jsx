@@ -7,6 +7,8 @@ import TeamLink from '../components/TeamLink.jsx'
 import { placesFor, rankChanges, shownMove } from '../rank.js'
 import { Link } from 'react-router-dom'
 import { useUrlSync } from '../urlState.js'
+import { usePaging } from '../paging.js'
+import Pager from '../components/Pager.jsx'
 import PossessionGuide from '../components/PossessionGuide.jsx'
 import TabGuide from '../components/TabGuide.jsx'
 import ViewMenu from '../components/ViewMenu.jsx'
@@ -345,6 +347,8 @@ export default function Leaderboard({ embedded = false }) {
     })
   }, [allRows, search, position, minGp, sort, team, country, ageMin, ageMax, rookiesOnly, viewId])
 
+  const { rows: pageRows, offset, page, lastPage, setPage } = usePaging(visible, { resetKey: [viewId, sort, season, search, position, minGp, team, country, ageMin, ageMax, rookiesOnly] })
+
   const places = useMemo(() => placesFor(visible, sort.key), [visible, sort.key])
   // Moves since the last game day: only meaningful in the points ranking, and only for a season with game-by-game data.
   const moves = useMemo(() => (sort.key === 'points' && sort.dir === 'desc' ? rankChanges(visible, 'points', 'points_prev') : null), [visible, sort.key, sort.dir])
@@ -463,7 +467,7 @@ export default function Leaderboard({ embedded = false }) {
             </tr>
           </thead>
           <tbody>
-            {visible.map((r, rankIndex) => (
+            {pageRows.map((r, i) => { const rankIndex = offset + i; return (
               <tr key={r.player_id}>
                 {columns.map((c) => (
                   <td
@@ -501,10 +505,11 @@ export default function Leaderboard({ embedded = false }) {
                   </td>
                 ))}
               </tr>
-            ))}
+            )})}
           </tbody>
         </table>
       </div>
+      <Pager page={page} lastPage={lastPage} setPage={setPage} />
     </PageShell>
   )
 }

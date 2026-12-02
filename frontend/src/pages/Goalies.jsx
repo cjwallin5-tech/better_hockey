@@ -7,6 +7,8 @@ import TeamLink from '../components/TeamLink.jsx'
 import { placesFor, rankChanges, shownMove } from '../rank.js'
 import { Link } from 'react-router-dom'
 import { useUrlSync } from '../urlState.js'
+import { usePaging } from '../paging.js'
+import Pager from '../components/Pager.jsx'
 import { fmt1, STABLE_GP, fmtSv, fmt2 } from '../format.js'
 import { describe } from '../glossary.js'
 import SeasonSwitch from '../components/SeasonSwitch.jsx'
@@ -151,6 +153,8 @@ export default function Goalies({ embedded = false }) {
     })
   }, [rows, search, minGp, sort, viewId])
 
+  const { rows: pageRows, offset, page, lastPage, setPage } = usePaging(visible, { resetKey: [viewId, sort, season, search, minGp] })
+
   const places = useMemo(() => placesFor(visible, sort.key), [visible, sort.key])
   // Moves since the last game day, for the two sorts that have a "before" from the API. A goalie only counts as having done something when he
   // played (GSAA) or his win total changed (wins): GSAA shifts a little for everyone as the league save percentage moves.
@@ -232,7 +236,7 @@ export default function Goalies({ embedded = false }) {
             </tr>
           </thead>
           <tbody>
-            {visible.map((g, rankIndex) => (
+            {pageRows.map((g, i) => { const rankIndex = offset + i; return (
               <tr key={g.player_id}>
                 {columns.map((c) => (
                   <td key={c.key}
@@ -247,10 +251,11 @@ export default function Goalies({ embedded = false }) {
                   </td>
                 ))}
               </tr>
-            ))}
+            )})}
           </tbody>
         </table>
       </div>
+      <Pager page={page} lastPage={lastPage} setPage={setPage} />
     </PageShell>
   )
 }

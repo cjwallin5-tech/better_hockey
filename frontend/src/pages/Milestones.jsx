@@ -4,6 +4,8 @@ import PageShell from '../components/PageShell.jsx'
 import { describe } from '../glossary.js'
 import PageSkeleton from '../components/Skeleton.jsx'
 import PageIntro from '../components/PageIntro.jsx'
+import { usePaging } from '../paging.js'
+import Pager from '../components/Pager.jsx'
 
 const day = (iso) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
@@ -46,6 +48,10 @@ export default function Milestones({ embedded = false }) {
     return data.reached.filter((m) => m.kind === kind && (stat === 'all' || m.stat === stat) && (!majorOnly || m.major))
   }, [data, kind, stat, majorOnly])
 
+  // The filters aren't kept in the link here, so neither are the pages.
+  const upPaged = usePaging(upcoming, { resetKey: [kind, stat, majorOnly, thisSeasonOnly], param: null })
+  const donePaged = usePaging(reached, { resetKey: [kind, stat, majorOnly], param: null })
+
   if (error) return <PageShell embedded={embedded}><p className="status">Couldn't load milestones: {error}</p></PageShell>
   if (!data) return <PageShell embedded={embedded}><PageSkeleton /></PageShell>
 
@@ -87,7 +93,7 @@ export default function Milestones({ embedded = false }) {
             </tr>
           </thead>
           <tbody>
-            {upcoming.slice(0, 150).map((m) => (
+            {upPaged.rows.map((m) => (
               <tr key={`${m.player_id}-${m.stat}`}>
                 <td className="left"><Link to={`/${route}/${m.player_id}`}>{m.name}</Link></td>
                 <td className="left">{m.team}</td>
@@ -102,7 +108,7 @@ export default function Milestones({ embedded = false }) {
           </tbody>
         </table>
       </div>
-      {upcoming.length > 150 && <p className="view-note">Showing the 150 closest of {upcoming.length}. Narrow the filters to see the rest.</p>}
+      <Pager page={upPaged.page} lastPage={upPaged.lastPage} setPage={upPaged.setPage} />
 
       <h2>Reached this season</h2>
       <div className="table-wrap">
@@ -111,7 +117,7 @@ export default function Milestones({ embedded = false }) {
             <tr><th className="left">Player</th><th className="left" title={describe('Team')}>Team</th><th className="left">Milestone</th><th className="left">Date</th><th className="left">Opponent</th></tr>
           </thead>
           <tbody>
-            {reached.map((m) => (
+            {donePaged.rows.map((m) => (
               <tr key={`${m.player_id}-${m.stat}-${m.milestone}`}>
                 <td className="left"><Link to={`/${route}/${m.player_id}`}>{m.name}</Link></td>
                 <td className="left">{m.team}</td>
@@ -124,6 +130,7 @@ export default function Milestones({ embedded = false }) {
           </tbody>
         </table>
       </div>
+      <Pager page={donePaged.page} lastPage={donePaged.lastPage} setPage={donePaged.setPage} />
     </PageShell>
   )
 }

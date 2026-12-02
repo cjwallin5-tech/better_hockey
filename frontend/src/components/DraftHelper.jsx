@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { usePaging } from '../paging.js'
+import Pager from './Pager.jsx'
 import { Link } from 'react-router-dom'
 import { GROUPS } from '../value.js'
 import { buildBoard, infoMap, keeperRows, myPicks, needs, recommend, roundOf, slotAt, tierCliffs } from '../draft.js'
@@ -6,7 +8,6 @@ import NeedRoster from './NeedRoster.jsx'
 import Info from './Info.jsx'
 
 const KEY = 'nhl-stats.fantasy-draft'
-const LIMIT = 50
 const GROUP_NAMES = { C: 'Center', L: 'Left wing', R: 'Right wing', D: 'Defense', G: 'Goalie' }
 
 function read() {
@@ -63,7 +64,7 @@ export default function DraftHelper({ data, values, league, roster }) {
   const upcoming = myPicks({ slot, teams: league.teams, snake: state.snake, from: next, count: 3 })
   const shown = available
     .filter((r) => (position === 'all' || r.group === position) && (!search.trim() || r.name.toLowerCase().includes(search.trim().toLowerCase())))
-    .slice(0, LIMIT)
+  const paged = usePaging(shown, { resetKey: [position, search], param: null })
 
   const pick = (id, isMine) => save({ ...state, picks: [...state.picks, { id, mine: isMine }] })
   const undo = () => save({ ...state, picks: state.picks.slice(0, -1) })
@@ -150,7 +151,7 @@ export default function DraftHelper({ data, values, league, roster }) {
             </tr>
           </thead>
           <tbody>
-            {shown.map((r) => (
+            {paged.rows.map((r) => (
               <tr key={r.id}>
                 <td>{r.overall}</td>
                 <td className="left"><Link to={`/${r.kind === 'goalie' ? 'goalie' : 'player'}/${r.id}`}>{r.name}</Link></td>
@@ -166,6 +167,7 @@ export default function DraftHelper({ data, values, league, roster }) {
           </tbody>
         </table>
       </div>
+      <Pager page={paged.page} lastPage={paged.lastPage} setPage={paged.setPage} />
 
       <h3>Your picks ({mine.length}) and the draft so far ({state.picks.length})</h3>
       <p>

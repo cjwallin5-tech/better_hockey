@@ -5,6 +5,8 @@ import PageSkeleton from '../components/Skeleton.jsx'
 import Info from '../components/Info.jsx'
 import { seasonLabel } from '../career.js'
 import { useJson } from '../lists.js'
+import { usePaging } from '../paging.js'
+import Pager from '../components/Pager.jsx'
 
 const FIRST_SEASON = 19171918
 
@@ -12,7 +14,8 @@ const profile = (p) => `/${p.kind === 'goalie' ? 'goalie' : 'player'}/${p.player
 const int = (v) => (v == null ? '–' : v.toLocaleString())
 
 /** One list of players for a season; `lastCol` is the other end of their career (their last season for a debut, their first for a final one). */
-function PlayerList({ title, rows, other, otherLabel, note }) {
+function PlayerList({ title, rows, other, otherLabel, note, season, param }) {
+  const paged = usePaging(rows, { resetKey: season, param })
   return (
     <div>
       <h2>{title} <span className="count">{rows.length}</span>{note && <Info label={title}>{note}</Info>}</h2>
@@ -28,7 +31,7 @@ function PlayerList({ title, rows, other, otherLabel, note }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((p) => (
+              {paged.rows.map((p) => (
                 <tr key={p.player_id}>
                   <td className="left"><Link to={profile(p)}>{p.name}</Link></td>
                   <td className="left">{p.position}</td>
@@ -43,6 +46,7 @@ function PlayerList({ title, rows, other, otherLabel, note }) {
           </table>
         </div>
       )}
+      <Pager page={paged.page} lastPage={paged.lastPage} setPage={paged.setPage} />
     </div>
   )
 }
@@ -70,9 +74,9 @@ function Careers({ current }) {
       </div>
       {!data ? <PageSkeleton /> : (
         <div className="split-tables">
-          <PlayerList title="Debuts" rows={data.debuts} otherLabel="Last season" note="Players whose first NHL regular season was this one. Anyone still playing shows Active."
+          <PlayerList title="Debuts" rows={data.debuts} season={season} param="dpage" otherLabel="Last season" note="Players whose first NHL regular season was this one. Anyone still playing shows Active."
             other={(p) => (p.active_season ? 'Active' : seasonLabel(p.last_season))} />
-          <PlayerList title="Final seasons" rows={data.finals} otherLabel="Debut"
+          <PlayerList title="Final seasons" rows={data.finals} season={season} param="fpage" otherLabel="Debut"
             note="Players whose last NHL season to date was this one (anyone with games this season or last is counted as still active). Goalies before 2005-06 come from the team rosters."
             other={(p) => seasonLabel(p.first_season)} />
         </div>
@@ -90,6 +94,7 @@ function Numbers() {
   const counts = useJson('/api/history/numbers')
   const wearers = useJson(`/api/history/numbers/${number}`)
   const pick = (n) => { const next = new URLSearchParams(params); next.set('n', n); setParams(next, { replace: true }) }
+  const paged = usePaging(wearers ?? [], { resetKey: number, param: 'npage' })
   return (
     <>
       <div className="number-grid" role="group" aria-label="Sweater number">
@@ -104,7 +109,7 @@ function Numbers() {
           <table>
             <thead><tr><th className="left">Player</th><th className="left">Pos</th><th className="left">With #{number}</th></tr></thead>
             <tbody>
-              {wearers.map((w) => (
+              {paged.rows.map((w) => (
                 <tr key={w.player_id}>
                   <td className="left"><Link to={`/${w.position === 'G' ? 'goalie' : 'player'}/${w.player_id}`}>{w.name}</Link></td>
                   <td className="left">{w.position}</td>
@@ -115,6 +120,7 @@ function Numbers() {
           </table>
         </div>
       )}
+      <Pager page={paged.page} lastPage={paged.lastPage} setPage={paged.setPage} />
     </>
   )
 }
