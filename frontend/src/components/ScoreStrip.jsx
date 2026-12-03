@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import TeamMark from './TeamMark.jsx'
+import { Reserve } from './Skeleton.jsx'
 
 const POLL_MS = 30000
 const NOT_STARTED = ['FUT', 'PRE']
@@ -45,13 +46,14 @@ export function useLiveScores() {
  * game on show now. Renders nothing on a day without games.
  */
 export default function ScoreStrip({ live, shownId, onSelect }) {
-  const [day, setDay] = useState([])
+  const [day, setDay] = useState(null)   // null while the day's games load
   useEffect(() => {
     let ignore = false
-    fetch('/api/tonight').then((r) => (r.ok ? r.json() : null)).then((d) => !ignore && d && setDay(d.games)).catch(() => {})
+    fetch('/api/tonight').then((r) => (r.ok ? r.json() : null)).then((d) => !ignore && setDay(d ? d.games : [])).catch(() => !ignore && setDay([]))
     return () => { ignore = true }
   }, [])
 
+  if (day === null) return <Reserve height={68} rows={1} />
   if (day.length === 0) return null
   // in progress first, then what is still to come, then what is over
   const rank = (g) => (live[g.game_id] ? 0 : NOT_STARTED.includes(g.state) ? 1 : 2)

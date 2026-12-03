@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { fmtPct } from '../format.js'
 import { describe } from '../glossary.js'
 import Info from './Info.jsx'
+import { Reserve } from './Skeleton.jsx'
 
 const mins = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
 const pct = (v) => (v == null ? '–' : fmtPct(v))
@@ -17,7 +18,7 @@ function useJson(url) {
       .catch(() => !ignore && setState({ url, data: null }))
     return () => { ignore = true }
   }, [url])
-  return state.url === url ? state.data : null
+  return state.url === url ? state.data : undefined   // undefined while it loads, null if it failed
 }
 
 const NOTE = '5v5 time is approximated from shift charts (within about 30 seconds a game for most players).'
@@ -25,6 +26,7 @@ const NOTE = '5v5 time is approximated from shift charts (within about 30 second
 /** A team's most-used forward lines and defense pairs. */
 export function TeamLines({ abbrev }) {
   const data = useJson(`/api/teams/${abbrev}/lines`)
+  if (data === undefined) return <Reserve height={1100} />
   if (!data || (data.forwards.length === 0 && data.defense.length === 0)) return null
 
   const table = (rows, label) => {

@@ -611,6 +611,7 @@ main { position: relative; isolation: isolate; }
 .sk-row { height: 44px; }
 .sk-block { display: grid; gap: 10px; margin: 12px 0; }
 .sk-block .sk-row { height: 22px; }
+.sk-reserve { margin: 12px 0; }
 @keyframes sk-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @keyframes sk-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sk { animation: none; } .sk-fade { animation: none; } }
@@ -667,6 +668,12 @@ main { position: relative; isolation: isolate; }
 .player-banner h1 { margin: 0 0 6px; font-size: 46px; line-height: 1.05; }
 .player-banner .player-bio { margin: 0 0 14px; }
 .player-banner .header-actions { margin: 0; }
+.player-banner .star { background: transparent; border-color: color-mix(in srgb, var(--text) 22%, transparent); color: var(--text); }
+.player-banner .star:hover { background: color-mix(in srgb, var(--text) 8%, transparent); border-color: color-mix(in srgb, var(--text) 40%, transparent); }
+.player-banner .star.on { border-color: var(--team, var(--series-2)); background: color-mix(in srgb, var(--team, var(--series-2)) 22%, transparent); }
+.player-banner .star.on .icon { color: var(--text); }
+.team-banner .link-button { padding: 4px 12px; border: 1px solid color-mix(in srgb, var(--text) 22%, transparent); border-radius: var(--radius); color: var(--text); }
+.team-banner .link-button:hover { text-decoration: none; background: color-mix(in srgb, var(--text) 8%, transparent); border-color: color-mix(in srgb, var(--text) 40%, transparent); }
 .banner-stats { position: relative; display: flex; flex-wrap: wrap; gap: 8px 36px; margin: 28px 0 0; padding-top: 24px; border-top: 1px solid var(--line); }
 .banner-stats > div { display: grid; gap: 2px; align-content: start; }
 .banner-stats dt { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
@@ -874,6 +881,9 @@ main { position: relative; isolation: isolate; }
 .tn-stars { display: flex; flex-wrap: wrap; gap: 6px; }
 .tn-star { padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--radius); font-size: 12px; color: var(--text); }
 .tn-star span { color: var(--muted); }
+.tn-star-team { font-family: var(--num); font-weight: 700; color: var(--muted); }
+.tn-star.out { border-style: dashed; color: var(--muted); text-decoration: line-through; text-decoration-color: var(--text); text-decoration-thickness: 1.5px; }
+.tn-star.out span { text-decoration: none; display: inline-block; }
 .tn-card .shotfit p { margin: 0; font-size: 13px; }
 @media (max-width: 520px) { .tn-goalies { grid-template-columns: 1fr; } }
 .tn-card > p, .tn-card .shotfit { margin: 0; }
@@ -2094,3 +2104,22 @@ td.warn { color: var(--warn); }
   .table-wrap table:not(.standings-table) :is(td, th):first-child { max-width: 200px; overflow: visible; text-overflow: clip; white-space: normal; }
   .table-wrap table:not(.standings-table) td:first-child a { overflow-wrap: break-word; }
 }
+
+/* My week, in the site's card language: square card, eyebrow-style step heading, mono step number, ghost button into the full tool */
+.week-checklist button { border-color: var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; transition: border-color .15s; }
+.week-checklist button:hover { border-color: color-mix(in srgb, var(--text) 25%, var(--line)); }
+.week-checklist strong { font-size: 13px; }
+.week-checklist small { font-size: 12px; }
+.week-step { border-color: var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px 24px; }
+.week-step header { align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.week-step-n { width: auto; height: auto; border-radius: 0; background: none; color: var(--accent); font-family: var(--num); font-weight: 700; font-size: 12px; letter-spacing: .1em; }
+.week-step h3 { margin: 0; font-family: var(--num); font-weight: 700; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--text); }
+.week-step-status { font-size: 12px; }
+.week-step-body { margin: 14px 0 16px; }
+.week-step-body > p { margin: 0 0 8px; }
+.week-note { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+.week-step-link { background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border: 1px solid color-mix(in srgb, var(--text) 22%, transparent); border-radius: var(--radius); cursor: pointer; }
+.week-step-link:hover { border-color: var(--accent); color: var(--accent); }
+.week-sub { font-family: var(--num); font-weight: 700; font-size: 12px; letter-spacing: .1em; color: var(--text); margin: 18px 0 6px; }
+.week-step-body .notice { margin-bottom: 12px; padding: 0; background: none; border: 0; }
+.week-step-body .notice p { margin: 0 0 6px; }

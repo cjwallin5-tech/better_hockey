@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CompareChart } from './Charts.jsx'
 import { seasonLabel } from '../career.js'
+import { Reserve } from './Skeleton.jsx'
 
 const EARLY_GAMES = 20
 const STATS = [['points', 'Points'], ['goals', 'Goals'], ['assists', 'Assists']]
@@ -51,6 +52,7 @@ export default function PaceHistory({ base, title, selectable = false, unit = 'p
     return { series: built, summary: text }
   }, [data, current, showEarly, unit])
 
+  if (result.key !== key) return <Reserve height={480} />
   if (!data || series.length === 0 || !current || current.games === 0) return null
 
   return (

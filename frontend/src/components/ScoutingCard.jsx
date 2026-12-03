@@ -3,6 +3,7 @@ import { axisValue, ordinal, radarPoint, radarPolygon } from '../scouting.js'
 import ShareButtons from './ShareButtons.jsx'
 import Info from './Info.jsx'
 import Note from './Note.jsx'
+import { Reserve } from './Skeleton.jsx'
 
 const SIZE = 380
 const C = SIZE / 2
@@ -20,7 +21,7 @@ function useScouting(id) {
       .catch(() => !ignore && setResult({ id, data: null }))
     return () => { ignore = true }
   }, [id])
-  return result.id === id ? result.data : null
+  return result.id === id ? result.data : undefined   // undefined while it loads, null if it failed
 }
 
 /** series: [{ id, slot (1-3), name, axes }]; every series shares the same axis order. */
@@ -87,6 +88,7 @@ const list = (xs) => xs.join(', ')
 /** Player-page panel: the radar, a one-line read on strengths and weaknesses, and the numbers behind it. */
 export default function ScoutingCard({ playerId }) {
   const data = useScouting(playerId)
+  if (data === undefined) return <Reserve height={640} />
   if (!data || data.axes.every((a) => a.percentile == null)) return null
   const card = {
     radar: true,

@@ -35,6 +35,38 @@ class Matchup(unittest.TestCase):
         self.assertEqual(tn.matchup(EVEN, EVEN, {}), (None, None))
 
 
+class MissingStars(unittest.TestCase):
+    D = [10, 12, 14]   # day-of-month stand-ins for the team's finished games
+
+    def test_games_missed_counts_finished_team_games_after_the_last_appearance(self):
+        self.assertEqual(tn.games_missed(14, self.D), 0)
+        self.assertEqual(tn.games_missed(12, self.D), 1)
+        self.assertEqual(tn.games_missed(9, self.D), 3)
+        self.assertEqual(tn.games_missed(None, self.D), 0)         # never played for the team: nothing to say
+
+    def star(self, name, ppg, out=0):
+        return {"name": name, "ppg": ppg, "games_out": out}
+
+    def test_a_missing_star_is_listed_as_out_and_the_next_healthy_scorer_takes_his_place(self):
+        cands = [self.star("A", 1.5, out=4), self.star("B", 1.2), self.star("C", 1.0), self.star("D", 0.8)]
+        shown, out = tn.split_stars(cands)
+        self.assertEqual([c["name"] for c in shown], ["B", "C"])
+        self.assertEqual([c["name"] for c in out], ["A"])
+
+    def test_a_missing_player_who_would_not_have_made_the_cut_is_not_mentioned(self):
+        cands = [self.star("A", 1.5), self.star("B", 1.2), self.star("C", 0.5, out=2)]
+        shown, out = tn.split_stars(cands)
+        self.assertEqual([c["name"] for c in shown], ["A", "B"])
+        self.assertEqual(out, [])
+
+    def test_a_healthy_team_is_unchanged_and_a_team_of_injured_stars_shows_only_the_out_list(self):
+        healthy = [self.star("A", 1.5), self.star("B", 1.2), self.star("C", 1.0)]
+        self.assertEqual(tn.split_stars(healthy), (healthy[:2], []))
+        shown, out = tn.split_stars([self.star("A", 1.5, out=3), self.star("B", 1.2, out=1)])
+        self.assertEqual(shown, [])
+        self.assertEqual([c["name"] for c in out], ["A", "B"])
+
+
 class RestEffect(unittest.TestCase):
     GAPS = {"tired": -0.08, "edge": 0.10}
 

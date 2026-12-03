@@ -62,7 +62,7 @@ export default function TrackingProfile({ playerId }) {
             <table>
               <thead><tr><th className="left">Season</th><th title={describe('SV%')}>SV%</th><th title={describe('High')}>High</th><th title={describe('Mid')}>Mid</th><th title={describe('Long')}>Long</th><th title={describe('Games > .900')}>Games &gt; .900</th></tr></thead>
               <tbody>
-                {all.map((s) => (
+                {[...all].reverse().map((s) => (
                   <tr key={s.season_id}>
                     <td className="left">{seasonLabel(s.season_id)}</td><td>{sv(s.sv_all)}</td><td>{sv(s.sv_high)}</td>
                     <td>{sv(s.sv_mid)}</td><td>{sv(s.sv_long)}</td><td>{pct1(s.games_above_900)}</td>
@@ -101,7 +101,7 @@ export default function TrackingProfile({ playerId }) {
               </tr>
             </thead>
             <tbody>
-              {all.map((s) => (
+              {[...all].reverse().map((s) => (
                 <tr key={s.season_id}>
                   <td className="left">{seasonLabel(s.season_id)}</td><td>{s.games_played ?? '–'}</td>
                   <td>{n1(s.top_speed_mph)}</td><td>{s.bursts_22_plus ?? '–'}</td>

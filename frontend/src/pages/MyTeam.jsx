@@ -6,7 +6,7 @@ import { useFavoriteTeam } from '../favorite.js'
 import { useAuth } from '../auth.js'
 import SignInPrompt from '../components/SignInPrompt.jsx'
 import { fmt1 } from '../format.js'
-import { Skeleton } from '../components/Skeleton.jsx'
+import { Skeleton, Reserve } from '../components/Skeleton.jsx'
 import TeamMark from '../components/TeamMark.jsx'
 import { teamColor } from '../teamColors.js'
 import Info from '../components/Info.jsx'
@@ -105,7 +105,7 @@ function SeasonLog({ abbrev }) {
   return (
     <>
       {error && <p className="status">{error}</p>}
-      {!data && !error && <Skeleton />}
+      {!data && !error && <Reserve height={1600} rows={6} />}
       {data && data.games.length === 0 && <p className="status">No finished games yet.</p>}
 
       {data && data.games.length > 0 && (

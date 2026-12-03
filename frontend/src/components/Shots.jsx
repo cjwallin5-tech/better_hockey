@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Note from './Note.jsx'
 import ShotMap from './ShotMap.jsx'
+import { Reserve } from './Skeleton.jsx'
 
 function useJson(url) {
   const [state, setState] = useState({ url: null, data: null })
@@ -12,7 +13,7 @@ function useJson(url) {
       .catch(() => !ignore && setState({ url, data: null }))
     return () => { ignore = true }
   }, [url])
-  return state.url === url ? state.data : null
+  return state.url === url ? state.data : undefined   // undefined while it loads, null if it failed
 }
 
 const signed = (v, d = 1) => `${v > 0 ? '+' : ''}${v.toFixed(d)}`
@@ -31,6 +32,7 @@ function Tile({ label, value, hint }) {
 
 export function SkaterShots({ playerId }) {
   const data = useJson(`/api/skaters/${playerId}/shots`)
+  if (data === undefined) return <Reserve height={600} />
   if (!data || data.shots.length === 0) return null
   const s = data.summary, o = data.onice
   const goalsVsXg = s.model_goals - s.ixg
@@ -55,6 +57,7 @@ export function SkaterShots({ playerId }) {
 export function TeamShots({ abbrev }) {
   const data = useJson(`/api/teams/${abbrev}/shots`)
   const [side, setSide] = useState('for')
+  if (data === undefined) return <Reserve height={940} />
   if (!data || (data.for.length === 0 && data.against.length === 0)) return null
   const t = data.totals
   return (
@@ -78,6 +81,7 @@ export function TeamShots({ abbrev }) {
 
 export function GoalieShots({ playerId }) {
   const data = useJson(`/api/goalies/${playerId}/shots`)
+  if (data === undefined) return <Reserve height={500} />
   if (!data || data.shots.length === 0) return null
   const s = data.summary
   const gsax = s.xga - s.model_goals

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { mmss } from './Roles.jsx'
-import { Skeleton } from './Skeleton.jsx'
+import { Reserve } from './Skeleton.jsx'
 import Note from './Note.jsx'
 
 const n1 = (v) => (v == null ? '–' : v.toFixed(1))
@@ -81,7 +81,7 @@ export default function SpecialTeams({ abbrev }) {
         ))}
       </div>
       {error && <p className="status">{error}</p>}
-      {!data && !error && <Skeleton />}
+      {!data && !error && <Reserve height={1250} rows={6} />}
       {t && (
         <>
           <section className="tiles">

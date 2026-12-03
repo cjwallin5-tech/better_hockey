@@ -20,7 +20,7 @@ function Captains({ data }) {
         <table>
           <thead><tr><th className="left">Captain</th><th className="left" title="First and last game as captain, regular season or playoffs">Served</th></tr></thead>
           <tbody>
-            {data.entries.map((c, i) => (
+            {[...data.entries].reverse().map((c, i) => (
               <tr key={i}>
                 <td className="left">{c.none ? <span className="muted">No captain</span> : c.name}</td>
                 <td className="left">{c.dates ?? dash}</td>
@@ -95,7 +95,7 @@ export default function TeamHistory({ abbrev }) {
             </tr>
           </thead>
           <tbody>
-            {d.by_season.map((s) => (
+            {[...d.by_season].reverse().map((s) => (
               <tr key={s.season_id}>
                 <td className="left">
                   {seasonLabel(s.season_id)}

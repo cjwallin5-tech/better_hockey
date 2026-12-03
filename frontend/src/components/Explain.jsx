@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Covering, { useCoverage } from './Covering.jsx'
 import Info from './Info.jsx'
+import { Reserve } from './Skeleton.jsx'
 
 const signed = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(Math.round(v))}`
 const KIND = { luck: 'Results vs. chances', real: 'Real change' }
@@ -86,6 +87,7 @@ export default function Explain({ playerId, name, team, gamesOut = 0, lastGame =
     return () => { ignore = true }
   }, [playerId])
   const d = state.id === playerId ? state.data : null
+  if (state.id !== playerId) return <Reserve height={520} />
   if (!d && !coverage.has) return null
 
   const split = d && d.change != null && (d.luck_total || d.real_total)

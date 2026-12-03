@@ -10,6 +10,12 @@ export function Skeleton({ rows = 5 }) {
   )
 }
 
+/** Holds a late-loading block's space (about its usual height) so the page does not jump when the block arrives. Use it only while the
+ *  block's data is on its way; once loaded, a block with nothing to show can still render null. */
+export function Reserve({ height, rows = 4 }) {
+  return <div className="sk-reserve" style={{ minHeight: height }}><Skeleton rows={rows} /></div>
+}
+
 /** A whole page's worth: a title, a line of text, optional stat cards, then a table. Sits inside <main>. */
 export default function PageSkeleton({ cards = false, rows = 9 }) {
   return (

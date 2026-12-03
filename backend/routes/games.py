@@ -185,6 +185,15 @@ def tonight_endpoint(date: str | None = None, ids: str = "", teams: str = ""):
             (config.SEASON_ID, wanted)).fetchall() if wanted else []
         _, kinds = _rest_context(conn)
         win_gaps = _rest_gaps_cache["win"]
+        # only upcoming games list missing stars, so the two season-wide scans are skipped on slates that are live or finished
+        last_played, team_dates = {}, {}
+        if any(g["state"] in ("FUT", "PRE") for g in games):
+            last_played = {(r["player_id"], r["team"]): r["d"] for r in conn.execute(
+                "SELECT player_id, team, max(game_date) AS d FROM skater_game WHERE season_id = %s GROUP BY player_id, team", (config.SEASON_ID,))}
+            for r in conn.execute(
+                    "SELECT home, away, game_date FROM game WHERE season_id = %s AND state IN ('OFF', 'FINAL')", (config.SEASON_ID,)):
+                team_dates.setdefault(r["home"], []).append(r["game_date"])
+                team_dates.setdefault(r["away"], []).append(r["game_date"])
     by_team = {t["team"]: t for t in ratings}
     try:
         odds = {t["abbrev"]: t["make_playoffs"] for t in playoff_odds_endpoint()["teams"]}
@@ -205,7 +214,8 @@ def tonight_endpoint(date: str | None = None, ids: str = "", teams: str = ""):
         team = (r["team"] or "").split(",")[-1]
         if r["games_played"] >= 5:
             stars.setdefault(team, []).append({"player_id": r["player_id"], "name": r["name"], "points": r["points"],
-                                               "games_played": r["games_played"], "ppg": r["points"] / r["games_played"]})
+                                               "games_played": r["games_played"], "ppg": r["points"] / r["games_played"],
+                                               "games_out": tonight.games_missed(last_played.get((r["player_id"], team)), team_dates.get(team, []))})
         if r["player_id"] in wanted:
             yours_by_team.setdefault(team, []).append({"player_id": r["player_id"], "name": r["name"], "kind": "skater"})
     for r in goalies:
@@ -225,7 +235,15 @@ def tonight_endpoint(date: str | None = None, ids: str = "", teams: str = ""):
         home_kind = kinds.get((g["home"], g["game_id"]))
         win, total = tonight.matchup(h, a, league, home_kind, win_gaps)
         plain_win = tonight.matchup(h, a, league)[0] if home_kind in ("tired", "edge") else win
-        top = sorted((stars.get(g["home"], [])[:1] + stars.get(g["away"], [])[:1]), key=lambda s: -s["ppg"])
+        # Before puck drop a star who has been missing games is listed as out, not as a star (a return is only known once he plays).
+        upcoming = g["state"] in ("FUT", "PRE")
+        shown, out_stars = {}, {}
+        for side in ("home", "away"):
+            if upcoming:
+                shown[side], out_stars[side] = tonight.split_stars(stars.get(g[side], []))
+            else:
+                shown[side], out_stars[side] = stars.get(g[side], [])[:2], []
+        top = sorted((shown["home"][:1] + shown["away"][:1]), key=lambda s: -s["ppg"])
         yours = yours_by_team.get(g["home"], []) + yours_by_team.get(g["away"], [])
         starter = starters.get(g["game_id"])
         graded = tonight.score_game(win, total, 2 * league["goals_pg"] if league else None,
@@ -238,7 +256,7 @@ def tonight_endpoint(date: str | None = None, ids: str = "", teams: str = ""):
             "away_info": {k: a[k] for k in ("name", "logo_url", "logo_dark_url")} if a else None,
             "home_win": win, "rest_win_shift": None if win is None else win - plain_win, "expected_goals": total,
             "odds": {"home": odds.get(g["home"]), "away": odds.get(g["away"])},
-            "stars": {"home": stars.get(g["home"], [])[:2], "away": stars.get(g["away"], [])[:2]},
+            "stars": shown, "out_stars": out_stars,
             "goalies": {"home": goalie(starter["home_goalies"]), "away": goalie(starter["away_goalies"])} if starter else None,
             "shot_fit": shot_fits.get(g["game_id"]),
             "rest": {"home": kinds.get((g["home"], g["game_id"])), "away": kinds.get((g["away"], g["game_id"]))},

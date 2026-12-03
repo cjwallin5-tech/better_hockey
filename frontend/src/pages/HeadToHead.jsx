@@ -68,7 +68,7 @@ function TeamVsTeam({ teams, a, b, setA, setB }) {
             <table>
               <thead><tr><th className="left">Season</th><th title={describe('GP')}>GP</th><th>{data.a.abbrev} W</th><th>{data.b.abbrev} W</th><th>Goals</th></tr></thead>
               <tbody>
-                {s.by_season.map((x) => (
+                {[...s.by_season].reverse().map((x) => (
                   <tr key={x.season_id}>
                     <td className="left">{seasonLabel(x.season_id)}</td><td>{x.games}</td><td>{x.a_wins}</td><td>{x.b_wins}</td><td>{x.gf}–{x.ga}</td>
                   </tr>
@@ -166,7 +166,7 @@ function PlayerVsTeam({ teams, playerId, team, setPlayer, setTeam, goalie = fals
             <table>
               <thead><tr><th className="left">Season</th><th title={describe('GP')}>GP</th><th>SA</th><th>GA</th><th title={describe('SV%')}>SV%</th></tr></thead>
               <tbody>
-                {data.by_season.map((x) => (
+                {[...data.by_season].reverse().map((x) => (
                   <tr key={x.season_id}><td className="left">{seasonLabel(x.season_id)}</td><td>{x.games}</td><td>{x.shots_against}</td><td>{x.goals_against}</td><td>{svp(x.save_pct)}</td></tr>
                 ))}
               </tbody>
@@ -203,7 +203,7 @@ function PlayerVsTeam({ teams, playerId, team, setPlayer, setTeam, goalie = fals
             <table>
               <thead><tr><th className="left">Season</th><th title={describe('GP')}>GP</th><th title={describe('G')}>G</th><th title={describe('A')}>A</th><th title={describe('P')}>P</th><th title={describe('P/GP')}>P/GP</th></tr></thead>
               <tbody>
-                {data.by_season.map((x) => (
+                {[...data.by_season].reverse().map((x) => (
                   <tr key={x.season_id}><td className="left">{seasonLabel(x.season_id)}</td><td>{x.games}</td><td>{x.goals}</td><td>{x.assists}</td><td>{x.points}</td><td>{fixed(x.points_per_game)}</td></tr>
                 ))}
               </tbody>

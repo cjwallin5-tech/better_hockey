@@ -39,7 +39,7 @@ export default function InternationalMedals({ playerId }) {
         <div className="intl-honors">
           <h3>Tournament awards</h3>
           <ul>
-            {d.honors.map((h) => (
+            {[...d.honors].reverse().map((h) => (
               <li key={`${h.tournament}-${h.year}-${h.award}`}>
                 <span className="intl-honor-year">{h.year}</span> {h.award_label} <span className="muted">{tournamentName(h)}, {h.country}</span>
               </li>
@@ -54,7 +54,7 @@ export default function InternationalMedals({ playerId }) {
             <tr><th className="left">Year</th><th className="left">Tournament</th><th className="left">Team</th><th className="left">Result</th><th>GP</th><th>G</th><th>A</th><th>P</th></tr>
           </thead>
           <tbody>
-            {d.appearances.map((a) => (
+            {[...d.appearances].reverse().map((a) => (
               <tr key={`${a.tournament}-${a.year}`} className={a.tier > 1 ? 'minor' : ''}>
                 <td className="left">{a.year}</td>
                 <td className="left">{tournamentName(a)}</td>

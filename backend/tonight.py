@@ -56,6 +56,24 @@ def rest_logit(kind, win_gaps):
     return 0.0 if gap is None else gap / WIN_RATE_PER_LOGIT
 
 
+def games_missed(last_played, team_dates):
+    """How many of a team's finished games came after the player's last appearance for it, or 0 when he played in the latest one.
+    last_played: the date of his last game for the team (None if he has never played for it); team_dates: the dates of the team's finished
+    games. The NHL publishes no injury list, so a scratch, a trade or a call-down looks the same as an injury here."""
+    if last_played is None:
+        return 0
+    return sum(1 for d in team_dates if d > last_played)
+
+
+def split_stars(candidates, per_team=2):
+    """(shown, out): the team's best scorers who are in the lineup, and those of its top `per_team` who are missing games.
+    candidates: [{ppg, games_out, ...}] sorted best first. A missing player is never shown as a star: nothing before puck drop confirms a
+    return (the first sign is playing), so he is listed as out and the next healthy scorer takes his place."""
+    shown = [c for c in candidates if not c["games_out"]][:per_team]
+    bar = shown[-1]["ppg"] if len(shown) == per_team else float("-inf")      # a missing player is listed only if he would have made the cut
+    return shown, [c for c in candidates if c["games_out"] and c["ppg"] >= bar][:per_team]
+
+
 def matchup(home, away, league, home_rest=None, win_gaps=None):
     """(home win chance, expected total goals) for a game, from the two teams' ratings, or (None, None) without them.
     home, away: dicts with off_ratio and def_ratio; league: {goals_pg, shots_pg}. The win chance includes home ice (HOME_LOGIT) and, when

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getJson } from '../lists.js'
 import { newsUrl, timeAgo } from '../news.js'
-import { Skeleton } from './Skeleton.jsx'
+import { Skeleton, Reserve } from './Skeleton.jsx'
 
 export const NOTE = 'Headlines and excerpts come from public feeds and link to the publishers.'
 
@@ -46,10 +46,10 @@ export function NewsItems({ stories, hideTeam, hidePlayer, columns = false }) {
 }
 
 /** A self-loading news list for a query, with loading, error and empty states. */
-export default function NewsList({ team, player, top, limit = 20, empty = 'No stories right now.', hideTeam, hidePlayer, note = false, columns = false }) {
+export default function NewsList({ team, player, top, limit = 20, empty = 'No stories right now.', hideTeam, hidePlayer, note = false, columns = false, reserve = 0 }) {
   const { stories, error } = useStories({ team, player, top, limit })
   if (error) return <p className="status">Couldn't load the news: {error}</p>
-  if (!stories) return <Skeleton rows={6} />
+  if (!stories) return reserve ? <Reserve height={reserve} rows={6} /> : <Skeleton rows={6} />   // reserve: the list's usual height, so the page below does not jump
   if (stories.length === 0) return <p className="status">{empty}</p>
   return (
     <>

@@ -95,7 +95,9 @@ function GameCard({ g, mine, liveGame }) {  // mine: null, 'team' (the team you 
   const scored = (finished || live) && away != null && home != null
   const name = (side) => g[`${side}_info`]?.name ?? g[side]
   const homeWin = g.home_win
-  const stars = [...g.stars.away, ...g.stars.home]
+  const withTeam = (list) => ['away', 'home'].flatMap((side) => (list?.[side] ?? []).map((p) => ({ ...p, team: g[side] })))
+  const stars = withTeam(g.stars)
+  const outStars = withTeam(g.out_stars)
   return (
     <li className={`tn-card${live ? ' live' : ''}`} style={matchupVars(g.away, g.home)}>
       <div className="tn-head">
@@ -138,11 +140,17 @@ function GameCard({ g, mine, liveGame }) {  // mine: null, 'team' (the team you 
         </div>
       )}
       {g.shot_fit && <ShotFit fit={g.shot_fit} />}
-      {stars.length > 0 && (
+      {(stars.length > 0 || outStars.length > 0) && (
         <div className="tn-stars">
           {stars.map((st) => (
             <Link key={st.player_id} to={`/player/${st.player_id}`} className="tn-star">
-              {st.name} <span>{st.points} P in {st.games_played}</span>
+              <b className="tn-star-team">{st.team}</b> {st.name} <span>{st.points} P in {st.games_played}</span>
+            </Link>
+          ))}
+          {outStars.map((st) => (
+            <Link key={st.player_id} to={`/player/${st.player_id}`} className="tn-star out"
+              title={`Has missed his team's last ${st.games_out} game${st.games_out === 1 ? '' : 's'}; not listed as a star until he is back in the lineup`}>
+              <b className="tn-star-team">{st.team}</b> {st.name} <span>out, missed {st.games_out}</span>
             </Link>
           ))}
         </div>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import TeamMark from './TeamMark.jsx'
 import { useFavoriteTeam } from '../favorite.js'
 import { matchupVars } from '../teamColors.js'
+import { Reserve } from './Skeleton.jsx'
 
 const pct = (p) => `${Math.round(p * 100)}%`
 const startTime = (iso) => (iso ? new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '')
@@ -47,8 +48,8 @@ export default function FeaturedGame({ selectedId = null, live = {}, onShown, on
     let ignore = false
     fetch(`/api/tonight${favorite ? `?teams=${favorite}` : ''}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => !ignore && d && setState({ key, games: d.games }))
-      .catch(() => {})
+      .then((d) => !ignore && setState({ key, games: d ? d.games : [] }))
+      .catch(() => !ignore && setState({ key, games: [] }))
     return () => { ignore = true }
   }, [favorite, key])
   const games = state.key === key ? state.games : null
@@ -61,7 +62,8 @@ export default function FeaturedGame({ selectedId = null, live = {}, onShown, on
   useEffect(() => { onShown?.(shownId) }, [shownId, onShown])
   const loaded = games !== null
   useEffect(() => { if (loaded) onReady?.(shownId !== null) }, [loaded, shownId, onReady])   // tells the page whether there is a game to show at all
-  if (!games || !game) return null
+  if (!games) return <Reserve height={344} rows={6} />
+  if (!game) return null
 
   const l = live[game.game_id]
   const over = FINISHED.includes(game.state)

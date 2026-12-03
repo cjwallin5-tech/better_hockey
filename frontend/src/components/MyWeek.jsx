@@ -23,12 +23,12 @@ function Step({ id, n, title, status, tab, label, goTab, children }) {
   return (
     <section className="week-step" id={`week-step-${id}`}>
       <header>
-        <span className="week-step-n">{n}</span>
+        <span className="week-step-n">{String(n).padStart(2, '0')}</span>
         <h3>{title}</h3>
         <span className="muted week-step-status">{status}</span>
       </header>
       <div className="week-step-body">{children}</div>
-      {tab && <button type="button" className="glance-link" onClick={() => goTab(tab)}>{label} →</button>}
+      {tab && <button type="button" className="week-step-link" onClick={() => goTab(tab)}>{label} <span aria-hidden="true">→</span></button>}
     </section>
   )
 }
@@ -182,7 +182,7 @@ export default function MyWeek({ players, data, priors, values, scoring, league,
               )}
             </div>
           )}
-          {!week ? <p className="muted">Checking your lineup…</p> : alerts.length === 0 ? (
+          {!week ? <div style={{ minHeight: 100 }}><p className="muted">Checking your lineup…</p></div> : alerts.length === 0 ? (
             gaps?.total > 0 ? null : <p className="glance-ok">Everyone on your roster is in their team's lineup.</p>
           ) : (
             <ul className="week-rows">
@@ -202,7 +202,7 @@ export default function MyWeek({ players, data, priors, values, scoring, league,
         </Step>
 
         <Step id="lineup" n={2} title="Set your lineup" status={status.lineup} tab="lineup" label="Open the lineup optimizer" goTab={goTab}>
-          {!ready ? <p className="muted">Working out your best lineup…</p> : !today ? <p className="muted">None of your players has a game in the next 7 days.</p> : (
+          {!ready ? <div style={{ minHeight: 60 }}><p className="muted">Working out your best lineup…</p></div> : !today ? <p className="muted">None of your players has a game in the next 7 days.</p> : (
             <>
               <p>
                 {dayName(today)}: start <strong>{start.map((e) => e.name).join(', ') || 'nobody'}</strong>
@@ -247,17 +247,17 @@ export default function MyWeek({ players, data, priors, values, scoring, league,
 
         <Step id="pickups" n={4} title="Look at pickups" status={status.pickups} tab="pickups" label="Open the waiver wire" goTab={goTab}>
           {!leagueKnown && (
-            <p className="muted">
-              Showing the best players by value{marks.size > 0 ? ', except the ones you marked taken' : ', taken or not'}. Use Taken on a player who is gone in your league.
-              <Info label="Who is taken">The site can only see who owns whom in a league set up here with your league mates' rosters. Without one, these are the best players regardless of owner, so some may already be on another team in your real league. Mark those Taken and they stop appearing (kept in this browser).</Info>
-            </p>
+            <div className="week-note">
+              {marks.size > 0 ? 'Best players by value, except the ones you marked taken' : 'Best players by value, taken or not'}
+              <Info label="Who is taken">The site can only see who owns whom in a league set up here with your league mates' rosters. Without one, these are the best players regardless of owner, so some may already be on another team in your real league. Use Taken on a player who is gone in your league and he stops appearing (kept in this browser).</Info>
+            </div>
           )}
           {marks.size > 0 && (
             <p className="muted">
               Marked taken: {[...marks].map(([id, n]) => <span key={id} style={{ marginRight: 10, whiteSpace: 'nowrap' }}>{n} <button type="button" className="link-button" onClick={() => onUnmark(id)}>Undo</button></span>)}
             </p>
           )}
-          {!moves ? <p className="muted">Ranking free players…</p> : moves.length === 0 && fills.length === 0 ? <p className="muted">Nobody on the wire is a real upgrade on a player you hold.</p> : (
+          {!moves ? <div style={{ minHeight: 270 }}><p className="muted">Ranking free players…</p></div> : moves.length === 0 && fills.length === 0 ? <p className="muted">Nobody on the wire is a real upgrade on a player you hold.</p> : (
             <ul className="week-rows">
               {fills.map((f) => (
                 <li key={`fill-${f.id}`}>

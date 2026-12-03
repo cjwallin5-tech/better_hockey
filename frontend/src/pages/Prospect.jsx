@@ -60,7 +60,7 @@ export default function Prospect() {
             </tr>
           </thead>
           <tbody>
-            {p.seasons.map((s, i) => (
+            {[...p.seasons].sort((a, b) => a.season_id - b.season_id || a.game_type - b.game_type || (b.games ?? 0) - (a.games ?? 0)).map((s, i) => (
               <tr key={i}>
                 <td className="left">{seasonLabel(s.season_id)}</td><td className="left">{s.league}</td><td className="left">{s.team_name}</td>
                 <td className="left">{s.game_type === 3 ? 'Playoffs' : 'Regular'}</td><td>{s.games}</td>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { nhlSeasons, seasonLabel } from '../career.js'
+import { Reserve } from './Skeleton.jsx'
 import { rankNote, useRankings } from './Rankings.jsx'
 import { describe } from '../glossary.js'
 import { fmtSv as sv } from '../format.js'
@@ -28,7 +29,7 @@ export default function Career({ playerId }) {
   const annual = useMemo(() => (data ? nhlSeasons(data.seasons) : []), [data])
 
   if (error) return <section><h2>Career</h2><p className="status">Couldn't load career stats: {error}</p></section>
-  if (!data) return <section><h2>Career</h2><p className="status">Loading career stats…</p></section>
+  if (!data) return <section><h2>Career</h2><Reserve height={860} rows={6} /></section>
 
   const { bio, career, seasons } = data
   const totals = career[kind]
@@ -42,8 +43,8 @@ export default function Career({ playerId }) {
 
   const rows = seasons
     .filter((s) => s.gameTypeId === (kind === 'regularSeason' ? 2 : 3) && (allLeagues || s.leagueAbbrev === 'NHL'))
-    // Newest first all the way down: within a season (mid-year trade) the most recent team comes first too.
-    .sort((a, b) => b.season - a.season || (b.sequence ?? 0) - (a.sequence ?? 0))
+    // Oldest first, like other stat sites: within a season (mid-year trade) the first team comes first too.
+    .sort((a, b) => a.season - b.season || (a.sequence ?? 0) - (b.sequence ?? 0))
 
   const hasNonNhl = seasons.some((s) => s.leagueAbbrev !== 'NHL')
   // hits, blocks, takeaways and giveaways are stored for regular seasons only, and not for goalies

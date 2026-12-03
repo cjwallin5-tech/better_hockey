@@ -89,7 +89,7 @@ export default function Home() {
       <div className="home-split">
         <section className="block" aria-label="Top stories">
           <div className="eyebrow">Top stories</div>
-          <NewsList top limit={6} columns note />
+          <NewsList top limit={6} columns note reserve={540} />
           <p className="muted small"><Link to="/news">All news &rarr;</Link></p>
         </section>
         <section className="block" aria-label="Top teams">

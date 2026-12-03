@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import RestBadge from './RestBadge.jsx'
 import Info from './Info.jsx'
+import { Reserve } from './Skeleton.jsx'
 
 const day = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 const pct = (v) => (v == null ? '–' : `${Math.round(v * 100)}%`)
@@ -19,6 +20,7 @@ export default function Schedule({ abbrev }) {
     return () => { ignore = true }
   }, [abbrev])
   const d = state.abbrev === abbrev ? state.data : null
+  if (state.abbrev !== abbrev) return <Reserve height={520} />
   if (!d || (d.results.length === 0 && d.upcoming.length === 0)) return null
 
   const opp = (g) => (g.home === abbrev ? ['vs', g.away] : ['@', g.home])

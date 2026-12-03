@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { CompareChart } from './Charts.jsx'
 import { seasonLabel } from '../career.js'
 import { describe } from '../glossary.js'
+import { Reserve } from './Skeleton.jsx'
 
 const CHART_MATCHES = 2
 const lastName = (name) => name.split(' ').slice(-1)[0]
@@ -26,6 +27,7 @@ export default function Comparables({ playerId }) {
   }, [playerId])
 
   const data = result.id === playerId ? result.data : null
+  if (result.id !== playerId) return <Reserve height={780} />
   if (!data) return null
   const { player, matches, projection } = data
 

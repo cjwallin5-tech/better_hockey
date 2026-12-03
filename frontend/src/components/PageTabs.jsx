@@ -16,7 +16,8 @@ const HOLD_MS = 1500
 export default function PageTabs({ tabs, param = 'tab', pills = false, resetOnSwitch = false, aliases }) {
   const [params, setParams] = useSearchParams()
   // Switching tabs unmounts the old content before the new content has loaded, which can shrink the page below the scroll
-  // position and throw you to the top. Hold the panel at its old height while the new tab fills in.
+  // position and throw you to the top. Hold the panel tall enough to keep the scroll position valid while the new tab fills in:
+  // only that much, never the old tab's whole height, or a short tab would sit in a tall empty gap until the hold lets go.
   const panel = useRef(null)
   const [hold, setHold] = useState(null)
   useEffect(() => {
@@ -26,7 +27,10 @@ export default function PageTabs({ tabs, param = 'tab', pills = false, resetOnSw
   }, [hold])
   const active = resolveTab(tabs, params.get(param), aliases)
   const select = (id) => {
-    setHold(panel.current?.offsetHeight ?? null)
+    const el = panel.current
+    const top = el ? el.getBoundingClientRect().top + window.scrollY : 0
+    const needed = Math.ceil(window.scrollY + window.innerHeight - top)   // the panel's height at which the viewport still fits on the page
+    setHold(el ? Math.min(el.offsetHeight, needed) || null : null)
     // resetOnSwitch: each tab keeps its own filters in the URL, so leaving a tab drops them (they would mean something else on another tab).
     const next = resetOnSwitch ? new URLSearchParams() : new URLSearchParams(params)
     if (id === tabs[0].id) next.delete(param)
